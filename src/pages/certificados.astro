@@ -1,7 +1,6 @@
 ---
 import { Image } from "astro:assets";
-import crypto from "node:crypto";
-import { generarTokenSesion } from "./api/login";
+import { obtenerUsuarioSesion } from "./api/login";
 import logoRcp from "../img/logorcp.webp";
 
 export const prerender = false;
@@ -10,19 +9,10 @@ const nombreEmpresa = "C.I.E.C, S.A.S.";
 const organismoEmisor =
 	"Centro Integral de Entrenamiento y Capacitación, Sociedad por Acciones Simplificadas";
 
-const adminUser = import.meta.env.ADMIN_USER || process.env.ADMIN_USER || "";
-const adminSecret =
-	import.meta.env.ADMIN_SECRET || process.env.ADMIN_SECRET || "";
-const sessionCookie = Astro.cookies.get("rcp_session")?.value || "";
-const tokenEsperado =
-	adminUser && adminSecret ? generarTokenSesion(adminUser, adminSecret) : "";
-
-const bufA = Buffer.from(sessionCookie);
-const bufB = Buffer.from(tokenEsperado);
-const estaAutenticado =
-	Boolean(tokenEsperado) &&
-	bufA.length === bufB.length &&
-	crypto.timingSafeEqual(bufA, bufB);
+const usuarioActual = obtenerUsuarioSesion(
+	Astro.cookies.get("rcp_session")?.value || "",
+);
+const estaAutenticado = Boolean(usuarioActual);
 ---
 
 <html lang="es">
@@ -134,6 +124,42 @@ const estaAutenticado =
 								/>
 							</div>
 
+							<div class="form-group">
+								<label for="curso">Curso</label>
+								<select id="curso" required>
+									<option value="" disabled selected>
+										Selecciona un curso
+									</option>
+									<option value="Reanimación cardiopulmonar (RCP) Básica">
+										Reanimación cardiopulmonar (RCP) Básica
+									</option>
+									<option value="Soporte Vital Básico (BLS)">
+										Soporte Vital Básico (BLS)
+									</option>
+									<option value="Reanimación Cardiopulmonar (RCP) Avanzada">
+										Reanimación Cardiopulmonar (RCP) Avanzada
+									</option>
+									<option value="Soporte Vital Cardiovascular Avanzado">
+										Soporte Vital Cardiovascular Avanzado
+									</option>
+									<option value="Electrocardiografía">
+										Electrocardiografía
+									</option>
+									<option value="Reanimación Neonatal (NRP)">
+										Reanimación Neonatal (NRP)
+									</option>
+									<option value="Reanimación Neonatal">
+										Reanimación Neonatal
+									</option>
+									<option value="Soporte Vital Avanzado en Trauma">
+										Soporte Vital Avanzado en Trauma
+									</option>
+									<option value="Primeros Auxilios">
+										Primeros Auxilios
+									</option>
+								</select>
+							</div>
+
 							<div class="row-2">
 								<div class="form-group">
 									<label for="fechaEmision">
@@ -165,6 +191,37 @@ const estaAutenticado =
 									type="text"
 									id="prestador"
 									value={organismoEmisor}
+									required
+								/>
+							</div>
+
+							<div class="form-group">
+								<label for="emisor">Emisor</label>
+								<select id="emisor" required>
+									<option value="" disabled selected>
+										Selecciona un emisor
+									</option>
+									<option value="Derek Santiago Araújo Martínez">
+										Derek Santiago Araújo Martínez
+									</option>
+									<option value="Eduardo Villalba Torres">
+										Eduardo Villalba Torres
+									</option>
+									<option value="Juan Carlos Ortega López">
+										Juan Carlos Ortega López
+									</option>
+									<option value="Betsaida Galilea Clemente">
+										Betsaida Galilea Clemente
+									</option>
+								</select>
+							</div>
+
+							<div class="form-group">
+								<label for="lugar">Lugar</label>
+								<input
+									type="text"
+									id="lugar"
+									placeholder="Ingresa el lugar"
 									required
 								/>
 							</div>
@@ -300,6 +357,18 @@ const estaAutenticado =
 										</div>
 									</div>
 								</footer>
+								<div id="cert-emisor-info" class="cert-extra-issuer" hidden>
+									<span class="label-mini">EMISOR</span>
+									<strong id="out-emisor"></strong>
+									<div id="cert-folio-emisor" hidden>
+										<span class="label-mini">FOLIO DEL EMISOR</span>
+										<strong id="out-folio-emisor"></strong>
+									</div>
+								</div>
+								<div id="cert-lugar-info" class="cert-extra-issuer" hidden>
+									<span class="label-mini">LUGAR</span>
+									<strong id="out-lugar"></strong>
+								</div>
 							</div>
 						</div>
 					</section>
@@ -363,6 +432,13 @@ const estaAutenticado =
 
 	const form = document.getElementById("cert-form") as HTMLFormElement;
 	const btnPrint = document.getElementById("btn-print") as HTMLButtonElement;
+	const inputCurso = document.getElementById("curso") as HTMLSelectElement;
+
+	inputCurso?.addEventListener("change", () => {
+		if (inputCurso.value) {
+			document.getElementById("out-curso")!.textContent = inputCurso.value;
+		}
+	});
 
 	form?.addEventListener("submit", async (e) => {
 		e.preventDefault();
@@ -379,11 +455,15 @@ const estaAutenticado =
 			idPersonal: (
 				document.getElementById("idPersonal") as HTMLInputElement
 			).value,
+			curso: (document.getElementById("curso") as HTMLSelectElement).value,
 			emision: inputEmision.value,
 			vigencia: inputVigencia.value,
 			prestador: (
 				document.getElementById("prestador") as HTMLInputElement
 			).value,
+			emisor: (document.getElementById("emisor") as HTMLSelectElement)
+				.value,
+			lugar: (document.getElementById("lugar") as HTMLInputElement).value,
 		};
 
 		try {
@@ -404,12 +484,30 @@ const estaAutenticado =
 				resultado.titular;
 			document.getElementById("out-id-personal")!.textContent =
 				`Folio: ${resultado.idPersonal}`;
+			document.getElementById("out-curso")!.textContent =
+				resultado.curso;
 			document.getElementById("out-emision")!.textContent =
 				resultado.emision;
 			document.getElementById("out-vigencia")!.textContent =
 				resultado.vigencia;
 			document.getElementById("out-prestador")!.textContent =
 				resultado.prestador;
+			const emisorInfo = document.getElementById(
+				"cert-emisor-info",
+			) as HTMLDivElement;
+			emisorInfo.hidden = !resultado.emisor;
+			document.getElementById("out-emisor")!.textContent =
+				resultado.emisor;
+			const folioEmisorInfo = document.getElementById(
+				"cert-folio-emisor",
+			) as HTMLDivElement;
+			folioEmisorInfo.hidden = !resultado.folioEmisor;
+			if (resultado.folioEmisor) {
+				document.getElementById("out-folio-emisor")!.textContent =
+					resultado.folioEmisor;
+			}
+			document.getElementById("cert-lugar-info")!.hidden = !resultado.lugar;
+			document.getElementById("out-lugar")!.textContent = resultado.lugar;
 			document.getElementById("out-pubkey")!.textContent =
 				resultado.publicKey;
 			document.getElementById("out-signature")!.textContent =
@@ -652,6 +750,18 @@ const estaAutenticado =
 	.cert-issuer strong {
 		font-size: 0.9rem;
 		color: var(--color-secundario);
+	}
+
+	.cert-extra-issuer {
+		margin-top: 16px;
+		text-align: center;
+		color: var(--color-secundario);
+	}
+
+	.cert-extra-issuer strong {
+		display: block;
+		margin-bottom: 8px;
+		font-size: 0.9rem;
 	}
 
 	.cert-body {

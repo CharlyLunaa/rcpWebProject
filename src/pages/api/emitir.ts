@@ -1,29 +1,27 @@
 import type { APIRoute } from 'astro';
 import { Redis } from '@upstash/redis';
 import crypto from 'node:crypto';
-import { generarTokenSesion } from './login';
+import { obtenerUsuarioSesion } from './login';
 
 export const prerender = false;
+
+const foliosEmisor: Record<string, string> = {
+  'Derek Santiago Araújo Martínez': 'D-0027083526',
+  'Eduardo Villalba Torres': 'D-0027085226',
+};
+
+const emisoresPermitidos = [
+  'Derek Santiago Araújo Martínez',
+  'Eduardo Villalba Torres',
+  'Juan Carlos Ortega López',
+  'Betsaida Galilea Clemente',
+];
 
 export const POST: APIRoute = async ({ request, cookies }) => {
   try {
     // 1. Verificar sesión mediante cookie rcp_session
-    const adminUser = import.meta.env.ADMIN_USER || process.env.ADMIN_USER;
-    const adminSecret = import.meta.env.ADMIN_SECRET || process.env.ADMIN_SECRET;
-
-    if (!adminUser || !adminSecret) {
-      return new Response(
-        JSON.stringify({ error: 'Falta configurar ADMIN_USER o ADMIN_SECRET en el servidor' }),
-        { status: 500, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
-
-    const sessionCookie = cookies.get('rcp_session')?.value || '';
-    const tokenEsperado = generarTokenSesion(adminUser, adminSecret);
-
-    const bufA = Buffer.from(sessionCookie);
-    const bufB = Buffer.from(tokenEsperado);
-    if (bufA.length !== bufB.length || !crypto.timingSafeEqual(bufA, bufB)) {
+    const usuarioActual = obtenerUsuarioSesion(cookies.get('rcp_session')?.value || '');
+    if (!usuarioActual) {
       return new Response(
         JSON.stringify({ error: 'Sesión no válida o expirada. Vuelve a iniciar sesión.' }),
         { status: 401, headers: { 'Content-Type': 'application/json' } }
@@ -32,15 +30,44 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
     // 2. Validaciones de datos
     const body = await request.json();
-    const { titular, idPersonal, emision, vigencia, prestador } = body;
+    const { titular, idPersonal, curso, emision, vigencia, prestador, emisor, lugar } = body;
 
     const titularLimpio = String(titular ?? '').trim().toUpperCase();
     const idPersonalLimpio = String(idPersonal ?? '').trim();
+    const cursoLimpio = String(curso ?? '').trim();
     const prestadorLimpio = String(prestador ?? '').trim();
+    const emisorLimpio = String(emisor ?? '').trim();
+    const lugarLimpio = String(lugar ?? '').trim();
 
-    if (titularLimpio.length < 3 || !idPersonalLimpio || !prestadorLimpio) {
+    const cursosPermitidos = [
+      'Reanimación cardiopulmonar (RCP) Básica',
+      'Soporte Vital Básico (BLS)',
+      'Reanimación Cardiopulmonar (RCP) Avanzada',
+      'Soporte Vital Cardiovascular Avanzado',
+      'Electrocardiografía',
+      'Reanimación Neonatal (NRP)',
+      'Reanimación Neonatal',
+      'Soporte Vital Avanzado en Trauma',
+      'Primeros Auxilios',
+    ];
+
+    if (titularLimpio.length < 3 || !idPersonalLimpio || !prestadorLimpio || !cursoLimpio || !emisorLimpio || !lugarLimpio) {
       return new Response(
         JSON.stringify({ error: 'Verifica que todos los campos obligatorios estén completos y que el nombre tenga mínimo 3 caracteres' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (!emisoresPermitidos.includes(emisorLimpio)) {
+      return new Response(
+        JSON.stringify({ error: 'Selecciona un emisor válido' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (!cursosPermitidos.includes(cursoLimpio)) {
+      return new Response(
+        JSON.stringify({ error: 'Selecciona un curso válido' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
@@ -90,9 +117,13 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       folio,
       titular: titularLimpio,
       idPersonal: idPersonalLimpio,
+      curso: cursoLimpio,
       emision,
       vigencia,
       prestador: prestadorLimpio,
+      emisor: emisorLimpio,
+      folioEmisor: foliosEmisor[emisorLimpio] ?? null,
+      lugar: lugarLimpio,
     });
     const sign = crypto.createSign('SHA256');
     sign.update(payload);
@@ -102,9 +133,14 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       folio,
       titular: titularLimpio,
       idPersonal: idPersonalLimpio,
+      curso: cursoLimpio,
       emision,
       vigencia,
       prestador: prestadorLimpio,
+      emisor: emisorLimpio,
+      folioEmisor: foliosEmisor[emisorLimpio] ?? null,
+      lugar: lugarLimpio,
+      emitidoPor: usuarioActual, 
       publicKey: `ECDSA-P256: ${publicKey.toString('base64')}`,
       firma: sign.sign(privateKey, 'base64'),
       creadoEn: new Date().toISOString(),

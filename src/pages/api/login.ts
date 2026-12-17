@@ -3,39 +3,71 @@ import crypto from 'node:crypto';
 
 export const prerender = false;
 
-export const generarTokenSesion = (user: string, secret: string) => {
-  return crypto.createHmac('sha256', secret).update(`session:${user}`).digest('hex');
-};
-
 function sonIguales(a: string, b: string) {
   const bufA = Buffer.from(a);
   const bufB = Buffer.from(b);
   return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
 }
 
-export const POST: APIRoute = async ({ request, cookies }) => {
-  const adminUser = import.meta.env.ADMIN_USER || process.env.ADMIN_USER;
-  const adminSecret = import.meta.env.ADMIN_SECRET || process.env.ADMIN_SECRET;
+function getSessionSecret() {
+  return import.meta.env.SESSION_SECRET || process.env.SESSION_SECRET || '';
+}
 
-  if (!adminUser || !adminSecret) {
+function getUsuarios(): Record<string, string> {
+  const raw = import.meta.env.ADMIN_USERS || process.env.ADMIN_USERS || '{}';
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+}
+
+export function crearCookieSesion(usuario: string) {
+  const secret = getSessionSecret();
+  const firma = crypto.createHmac('sha256', secret).update(`session:${usuario}`).digest('hex');
+  return `${encodeURIComponent(usuario)}.${firma}`;
+}
+
+export function obtenerUsuarioSesion(cookieValue: string): string | null {
+  const secret = getSessionSecret();
+  if (!secret || !cookieValue || !cookieValue.includes('.')) return null;
+
+  const [usuarioCodificado, firmaRecibida] = cookieValue.split('.');
+  const usuario = decodeURIComponent(usuarioCodificado);
+  const usuarios = getUsuarios();
+  if (!usuario || !firmaRecibida || !(usuario in usuarios)) return null;
+
+  const firmaEsperada = crypto
+    .createHmac('sha256', secret)
+    .update(`session:${usuario}`)
+    .digest('hex');
+
+  return sonIguales(firmaRecibida, firmaEsperada) ? usuario : null;
+}
+
+export const POST: APIRoute = async ({ request, cookies }) => {
+  const usuarios = getUsuarios();
+  const secret = getSessionSecret();
+
+  if (!secret || Object.keys(usuarios).length === 0) {
     return new Response(
-      JSON.stringify({ error: 'Faltan ADMIN_USER o ADMIN_SECRET en el servidor' }),
+      JSON.stringify({ error: 'Faltan ADMIN_USERS o SESSION_SECRET en el servidor' }),
       { status: 500, headers: { 'Content-Type': 'application/json' } }
     );
   }
 
   const { usuario, clave } = await request.json();
+  const usuarioLimpio = String(usuario ?? '').trim();
+  const claveGuardada = usuarioLimpio ? usuarios[usuarioLimpio] : undefined;
 
-  if (!usuario || !clave || !sonIguales(String(usuario), adminUser) || !sonIguales(String(clave), adminSecret)) {
+  if (!claveGuardada || !clave || !sonIguales(String(clave), claveGuardada)) {
     return new Response(
       JSON.stringify({ error: 'Usuario o contraseña incorrectos' }),
       { status: 401, headers: { 'Content-Type': 'application/json' } }
     );
   }
 
-  const token = generarTokenSesion(adminUser, adminSecret);
-
-  cookies.set('rcp_session', token, {
+  cookies.set('rcp_session', crearCookieSesion(usuarioLimpio), {
     path: '/',
     httpOnly: true,
     sameSite: 'lax',
