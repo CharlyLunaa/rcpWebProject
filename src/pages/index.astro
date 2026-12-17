@@ -2,7 +2,7 @@
 import { Image } from "astro:assets";
 import logoRcp from "../img/logorcp.webp";
 
-const nombreEmpresa = "Vida Vital RCP";
+const nombreEmpresa = "C.I.E.C, S.A.S.";
 const telefono = "+52 735 427 5949";
 const whatsappNumero = "527354275949";
 const correo = "ciec.sas.contacto@gmail.com";
@@ -17,7 +17,7 @@ const ciudad = "Todo México";
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content="Cursos certificados de Reanimación Cardiopulmonar (RCP), primeros auxilios y manejo de DEA para empresas y público general." />
-		<title>{nombreEmpresa} | Capacitación en RCP</title>
+		<title>{nombreEmpresa}</title>
 	</head>
 	<body>
 		<!-- Barra de navegación -->
@@ -55,7 +55,7 @@ const ciudad = "Todo México";
 						<h2>Agenda una capacitación</h2>
 						<p>Cuéntanos cuántas personas deseas capacitar y te enviaremos una propuesta a la medida.</p>
 						<ul class="contact-list">
-							<li><strong>Teléfono / WhatsApp:</strong> {telefono}</li>
+							<li><strong>Teléfono:</strong> {telefono}</li>
 							<li><strong>Correo electrónico:</strong> {correo}</li>
 							<li><strong>Cobertura:</strong> {ciudad}</li>
 						</ul>
@@ -79,7 +79,7 @@ const ciudad = "Todo México";
 		<!-- Pie de página -->
 		<footer class="footer">
 			<div class="container">
-				<p>&copy; {new Date().getFullYear()} {nombreEmpresa}. Todos los derechos reservados. | <a href="/certificados" style="color: #cbd5e1;">Portal de Certificados</a></p>
+				<p>&copy; {new Date().getFullYear()} {nombreEmpresa}.</p>
 			</div>
 		</footer>
 	</body>

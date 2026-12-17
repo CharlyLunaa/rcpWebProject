@@ -102,6 +102,23 @@ const estaAutenticado = Boolean(usuarioActual);
 							sello criptográfico ECDSA-SHA256.
 						</p>
 
+						<section class="certificate-search no-print" aria-labelledby="search-title">
+							<h3 id="search-title">Buscar certificado existente</h3>
+							<form id="search-form" class="search-form">
+								<label class="sr-only" for="search-query">Nombre o folio</label>
+								<input
+									type="search"
+									id="search-query"
+									minlength="2"
+									placeholder="Nombre o folio"
+									required
+								/>
+								<button type="submit" class="btn-secondary">Buscar</button>
+							</form>
+							<p id="search-status" class="field-hint" aria-live="polite"></p>
+							<ul id="search-results" class="search-results"></ul>
+						</section>
+
 						<form id="cert-form" class="form-grid">
 							<div class="form-group">
 								<label for="titular">
@@ -277,6 +294,22 @@ const estaAutenticado = Boolean(usuarioActual);
 									disabled
 								>
 									Imprimir / Guardar PDF
+								</button>
+								<button
+									type="button"
+									id="btn-delete-selected"
+									class="search-result-delete"
+									hidden
+								>
+									Eliminar
+								</button>
+								<button
+									type="button"
+									id="btn-new-certificate"
+									class="btn-secondary"
+									hidden
+								>
+									Nueva emisión
 								</button>
 							</div>
 						</form>
@@ -467,6 +500,22 @@ const estaAutenticado = Boolean(usuarioActual);
 		});
 
 	import QRCode from "qrcode";
+	type Certificado = {
+		folio: string;
+		titular: string;
+		idPersonal: string;
+		tipo: string;
+		curso: string;
+		emision: string;
+		vigencia: string;
+		prestador: string;
+		emisores?: { nombre: string; folioEmisor: string | null }[];
+		emisor?: string;
+		folioEmisor?: string | null;
+		lugar: string;
+		publicKey: string;
+		firma: string;
+	};
 	const hoy = new Date();
 	const dosAnios = new Date();
 	dosAnios.setFullYear(hoy.getFullYear() + 2);
@@ -486,6 +535,20 @@ const estaAutenticado = Boolean(usuarioActual);
 	const btnPrint = document.getElementById("btn-print") as HTMLButtonElement;
 	const inputCurso = document.getElementById("curso") as HTMLSelectElement;
 	const inputTipo = document.getElementById("tipo") as HTMLSelectElement;
+	const submitBtn = form?.querySelector(
+		'button[type="submit"]',
+	) as HTMLButtonElement;
+	const deleteSelectedBtn = document.getElementById(
+		"btn-delete-selected",
+	) as HTMLButtonElement;
+	const newCertificateBtn = document.getElementById(
+		"btn-new-certificate",
+	) as HTMLButtonElement;
+	const prestadorInicial =
+		document.getElementById("out-prestador")?.textContent || "";
+	let folioMostrado: string | null = null;
+	let folioSeleccionado: string | null = null;
+	let searchGeneration = 0;
 
 	inputCurso?.addEventListener("change", () => {
 		if (inputCurso.value) {
@@ -497,6 +560,136 @@ const estaAutenticado = Boolean(usuarioActual);
 		document.getElementById("out-tipo")!.textContent =
 			inputTipo.value || "[tipo]";
 	});
+
+	async function mostrarCertificado(cert: Certificado) {
+		document.getElementById("out-titular")!.textContent = cert.titular;
+		document.getElementById("out-id-personal")!.textContent =
+			`Folio: ${cert.idPersonal}`;
+		document.getElementById("out-tipo")!.textContent = cert.tipo;
+		document.getElementById("out-curso")!.textContent = cert.curso;
+		document.getElementById("out-emision")!.textContent = cert.emision;
+		document.getElementById("out-vigencia")!.textContent = cert.vigencia;
+		document.getElementById("out-prestador")!.textContent = cert.prestador;
+
+		const emisores = cert.emisores ?? (
+			cert.emisor
+				? [{ nombre: cert.emisor, folioEmisor: cert.folioEmisor ?? null }]
+				: []
+		);
+		const emisorInfo = document.getElementById(
+			"cert-emisor-info",
+		) as HTMLDivElement;
+		emisorInfo.replaceChildren();
+		emisorInfo.hidden = emisores.length === 0;
+		let tieneFolioEmisor = false;
+
+		for (const emisor of emisores) {
+			const ficha = document.createElement("div");
+			ficha.className = "cert-emisor-card";
+			const etiqueta = document.createElement("span");
+			etiqueta.className = "label-mini";
+			etiqueta.textContent = "EMISOR";
+			const nombre = document.createElement("strong");
+			nombre.textContent = emisor.nombre;
+			ficha.append(etiqueta, nombre);
+			if (emisor.folioEmisor) {
+				const etiquetaFolio = document.createElement("span");
+				etiquetaFolio.className = "label-mini";
+				etiquetaFolio.textContent = "FOLIO DEL EMISOR";
+				const folioEmisor = document.createElement("strong");
+				folioEmisor.textContent = emisor.folioEmisor;
+				if (!tieneFolioEmisor) {
+					folioEmisor.id = "cert-folio-emisor";
+					tieneFolioEmisor = true;
+				}
+				ficha.append(etiquetaFolio, folioEmisor);
+			}
+			emisorInfo.append(ficha);
+		}
+
+		if (!tieneFolioEmisor) {
+			const folioEmisor = document.createElement("span");
+			folioEmisor.id = "cert-folio-emisor";
+			folioEmisor.hidden = true;
+			emisorInfo.append(folioEmisor);
+		} else {
+			document.getElementById("cert-folio-emisor")!.hidden = false;
+		}
+
+		document.getElementById("cert-lugar-info")!.hidden = !cert.lugar;
+		document.getElementById("out-lugar")!.textContent = cert.lugar;
+		document.getElementById("out-pubkey")!.textContent = cert.publicKey;
+		document.getElementById("out-signature")!.textContent = cert.firma;
+
+		const urlValidacion = `${window.location.origin}/validar/${cert.folio}`;
+		const qrDataUrl = await QRCode.toDataURL(urlValidacion, {
+			width: 220,
+			margin: 1,
+		});
+
+		const imgQr = document.getElementById("out-qr") as HTMLImageElement;
+		imgQr.src = qrDataUrl;
+		imgQr.style.display = "block";
+		document.getElementById("out-url")!.textContent = urlValidacion;
+		btnPrint.disabled = false;
+		folioMostrado = cert.folio;
+	}
+
+	function limpiarVistaPrevia() {
+		document.getElementById("out-titular")!.textContent = "NOMBRE DEL TITULAR";
+		document.getElementById("out-id-personal")!.textContent = "Folio: --";
+		document.getElementById("out-tipo")!.textContent = "---";
+		document.getElementById("out-curso")!.textContent =
+			"Reanimación Cardiopulmonar (RCP) Básico";
+		document.getElementById("out-emision")!.textContent = "--/--/----";
+		document.getElementById("out-vigencia")!.textContent = "--/--/----";
+		document.getElementById("out-prestador")!.textContent = prestadorInicial;
+		document.getElementById("out-lugar")!.textContent = "";
+		document.getElementById("out-pubkey")!.textContent = "Pendiente de generación...";
+		document.getElementById("out-signature")!.textContent = "Pendiente de firma...";
+		document.getElementById("out-url")!.textContent = "Pendiente de emisión...";
+		const imgQr = document.getElementById("out-qr") as HTMLImageElement;
+		imgQr.removeAttribute("src");
+		imgQr.style.display = "none";
+		const emisorInfo = document.getElementById(
+			"cert-emisor-info",
+		) as HTMLDivElement;
+		emisorInfo.replaceChildren();
+		emisorInfo.hidden = true;
+		document.getElementById("cert-lugar-info")!.hidden = true;
+		btnPrint.disabled = true;
+		folioMostrado = null;
+	}
+
+	function cambiarModoConsulta(esConsulta: boolean) {
+		form.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select")
+			.forEach((control) => {
+				control.disabled = esConsulta;
+			});
+		submitBtn.disabled = esConsulta;
+		deleteSelectedBtn.hidden = !esConsulta;
+		newCertificateBtn.hidden = !esConsulta;
+	}
+
+	function prepararNuevaEmision() {
+		folioSeleccionado = null;
+		searchGeneration += 1;
+		cambiarModoConsulta(false);
+		form.reset();
+		inputEmision.value = hoy.toISOString().split("T")[0];
+		inputVigencia.value = dosAnios.toISOString().split("T")[0];
+		submitBtn.textContent = "Generar y Firmar Certificado";
+		limpiarVistaPrevia();
+		(document.getElementById("search-query") as HTMLInputElement).value = "";
+		document.getElementById("search-results")!.replaceChildren();
+		document.getElementById("search-status")!.textContent = "";
+		const searchButton = document.querySelector<HTMLButtonElement>(
+			"#search-form button[type='submit']",
+		);
+		if (searchButton) {
+			searchButton.disabled = false;
+		}
+	}
 
 	form?.addEventListener("submit", async (e) => {
 		e.preventDefault();
@@ -512,9 +705,6 @@ const estaAutenticado = Boolean(usuarioActual);
 			return;
 		}
 
-		const submitBtn = form.querySelector(
-			'button[type="submit"]',
-		) as HTMLButtonElement;
 		submitBtn.disabled = true;
 		submitBtn.textContent = "Guardando y firmando...";
 
@@ -551,67 +741,143 @@ const estaAutenticado = Boolean(usuarioActual);
 				return;
 			}
 
-			document.getElementById("out-titular")!.textContent =
-				resultado.titular;
-			document.getElementById("out-id-personal")!.textContent =
-				`Folio: ${resultado.idPersonal}`;
-			document.getElementById("out-tipo")!.textContent = resultado.tipo;
-			document.getElementById("out-curso")!.textContent =
-				resultado.curso;
-			document.getElementById("out-emision")!.textContent =
-				resultado.emision;
-			document.getElementById("out-vigencia")!.textContent =
-				resultado.vigencia;
-			document.getElementById("out-prestador")!.textContent =
-				resultado.prestador;
-			const emisorInfo = document.getElementById(
-				"cert-emisor-info",
-			) as HTMLDivElement;
-			emisorInfo.replaceChildren();
-			emisorInfo.hidden = resultado.emisores.length === 0;
-			for (const emisor of resultado.emisores) {
-				const ficha = document.createElement("div");
-				ficha.className = "cert-emisor-card";
-				const etiqueta = document.createElement("span");
-				etiqueta.className = "label-mini";
-				etiqueta.textContent = "EMISOR";
-				const nombre = document.createElement("strong");
-				nombre.textContent = emisor.nombre;
-				ficha.append(etiqueta, nombre);
-				if (emisor.folioEmisor) {
-					const etiquetaFolio = document.createElement("span");
-					etiquetaFolio.className = "label-mini";
-					etiquetaFolio.textContent = "FOLIO DEL EMISOR";
-					const folioEmisor = document.createElement("strong");
-					folioEmisor.textContent = emisor.folioEmisor;
-					ficha.append(etiquetaFolio, folioEmisor);
-				}
-				emisorInfo.append(ficha);
-			}
-			document.getElementById("cert-lugar-info")!.hidden = !resultado.lugar;
-			document.getElementById("out-lugar")!.textContent = resultado.lugar;
-			document.getElementById("out-pubkey")!.textContent =
-				resultado.publicKey;
-			document.getElementById("out-signature")!.textContent =
-				resultado.firma;
-
-			const urlValidacion = `${window.location.origin}/validar/${resultado.folio}`;
-			const qrDataUrl = await QRCode.toDataURL(urlValidacion, {
-				width: 220,
-				margin: 1,
-			});
-
-			const imgQr = document.getElementById("out-qr") as HTMLImageElement;
-			imgQr.src = qrDataUrl;
-			imgQr.style.display = "block";
-			document.getElementById("out-url")!.textContent = urlValidacion;
-
-			btnPrint.disabled = false;
+			await mostrarCertificado(resultado);
 		} catch (err) {
 			alert("Error de conexión con el servidor");
 		} finally {
 			submitBtn.disabled = false;
 			submitBtn.textContent = "Generar y Firmar Certificado";
+		}
+	});
+
+	newCertificateBtn?.addEventListener("click", prepararNuevaEmision);
+
+	deleteSelectedBtn?.addEventListener("click", async () => {
+		const folio = folioSeleccionado;
+		if (!folio || !window.confirm(`¿Eliminar el certificado ${folio}? Esta acción no se puede deshacer.`)) {
+			return;
+		}
+
+		deleteSelectedBtn.disabled = true;
+		try {
+			const response = await fetch("/api/eliminar", {
+				method: "DELETE",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ folio }),
+			});
+			const data = await response.json();
+			if (!response.ok) {
+				throw new Error(data.error || "No se pudo eliminar el certificado");
+			}
+
+			const item = Array.from(
+				searchResults.querySelectorAll<HTMLLIElement>("li[data-folio]"),
+			).find((result) => result.dataset.folio === folio);
+			item?.remove();
+			if (folioMostrado === folio) {
+				limpiarVistaPrevia();
+			}
+			prepararNuevaEmision();
+			searchStatus.textContent = `Certificado ${folio} eliminado.`;
+		} catch (error) {
+			searchStatus.textContent =
+				error instanceof Error ? error.message : "Error al eliminar el certificado.";
+		} finally {
+			deleteSelectedBtn.disabled = false;
+		}
+	});
+
+	const searchForm = document.getElementById("search-form") as HTMLFormElement;
+	const searchInput = document.getElementById("search-query") as HTMLInputElement;
+	const searchStatus = document.getElementById("search-status")!;
+	const searchResults = document.getElementById("search-results")!;
+
+	searchForm?.addEventListener("submit", async (e) => {
+		e.preventDefault();
+		const currentSearch = ++searchGeneration;
+		const query = searchInput.value.trim();
+		if (query.length < 2) {
+			searchStatus.textContent = "Escribe al menos 2 caracteres para buscar.";
+			searchResults.replaceChildren();
+			return;
+		}
+
+		const searchButton = searchForm.querySelector("button") as HTMLButtonElement;
+		searchButton.disabled = true;
+		searchStatus.textContent = "Buscando certificados...";
+		searchResults.replaceChildren();
+		try {
+			const response = await fetch(`/api/buscar?q=${encodeURIComponent(query)}`);
+			if (currentSearch !== searchGeneration) {
+				return;
+			}
+			const data = await response.json();
+			if (!response.ok) {
+				throw new Error(data.error || "No se pudieron buscar certificados");
+			}
+			const certificados = data as Certificado[];
+			searchStatus.textContent = certificados.length
+				? `${certificados.length} certificado(s) encontrado(s).`
+				: "No se encontraron certificados.";
+
+			for (const cert of certificados) {
+				const item = document.createElement("li");
+				item.className = "search-result-item";
+				const button = document.createElement("button");
+				button.type = "button";
+				button.className = "search-result";
+				const titular = document.createElement("strong");
+				titular.textContent = cert.titular;
+				const details = document.createElement("span");
+				details.textContent = `Curso: ${cert.curso} · Emisión: ${cert.emision} · Folio: ${cert.idPersonal}`;
+				button.append(titular, details);
+				button.addEventListener("click", async () => {
+					try {
+						await mostrarCertificado(cert);
+						folioSeleccionado = cert.folio;
+						(document.getElementById("titular") as HTMLInputElement).value =
+							cert.titular;
+						(document.getElementById("idPersonal") as HTMLInputElement).value =
+							cert.idPersonal;
+						inputTipo.value = cert.tipo;
+						inputCurso.value = cert.curso;
+						inputEmision.value = cert.emision;
+						inputVigencia.value = cert.vigencia;
+						(document.getElementById("prestador") as HTMLInputElement).value =
+							cert.prestador;
+						const emisores = cert.emisores ?? (
+							cert.emisor
+								? [{ nombre: cert.emisor, folioEmisor: cert.folioEmisor ?? null }]
+								: []
+						);
+						const nombresEmisores = new Set(
+							emisores.map((emisor) => emisor.nombre),
+						);
+						form.querySelectorAll<HTMLInputElement>('input[name="emisor"]')
+							.forEach((checkbox) => {
+								checkbox.checked = nombresEmisores.has(checkbox.value);
+							});
+						(document.getElementById("lugar") as HTMLInputElement).value =
+							cert.lugar;
+						cambiarModoConsulta(true);
+					} catch {
+						searchStatus.textContent = "No se pudo mostrar el certificado.";
+					}
+				});
+				item.append(button);
+				item.dataset.folio = cert.folio;
+				searchResults.append(item);
+			}
+		} catch (error) {
+			if (currentSearch !== searchGeneration) {
+				return;
+			}
+			searchStatus.textContent =
+				error instanceof Error ? error.message : "Error al buscar certificados.";
+		} finally {
+			if (currentSearch === searchGeneration) {
+				searchButton.disabled = false;
+			}
 		}
 	});
 
@@ -700,6 +966,119 @@ const estaAutenticado = Boolean(usuarioActual);
 		font-size: 0.85rem;
 		color: #64748b;
 		margin-bottom: 20px;
+	}
+
+	.certificate-search {
+		margin: 0 0 22px;
+		padding: 14px;
+		border: 1px solid #e5e7eb;
+		border-radius: 8px;
+		background: #f8fafc;
+	}
+
+	.certificate-search h3 {
+		margin: 0 0 8px;
+		color: #475569;
+		font-size: 0.95rem;
+	}
+
+	.search-form {
+		display: flex;
+		gap: 8px;
+	}
+
+	.search-form input {
+		flex: 1;
+		min-width: 0;
+		padding: 9px 10px;
+		border: 1px solid #cbd5e1;
+		border-radius: 6px;
+		font-size: 0.9rem;
+	}
+
+	.search-form button {
+		padding: 9px 12px;
+	}
+
+	.search-results {
+		display: grid;
+		gap: 6px;
+		max-height: 220px;
+		overflow-y: auto;
+		margin: 8px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.search-result-item {
+		display: block;
+	}
+
+	.search-result {
+		display: grid;
+		gap: 3px;
+		width: 100%;
+		padding: 8px 10px;
+		border: 1px solid #e5e7eb;
+		border-radius: 6px;
+		background: #fff;
+		color: #475569;
+		text-align: left;
+		font-size: 0.82rem;
+		cursor: pointer;
+	}
+
+	.search-result-delete {
+		padding: 11px;
+		border: 1px solid #fecaca;
+		border-radius: 6px;
+		background: #fff1f2;
+		color: #b91c1c;
+		font-weight: 600;
+		font-size: 0.92rem;
+		cursor: pointer;
+	}
+
+	.panel-form .btn-primary,
+	.panel-form .btn-secondary {
+		background: #475569;
+		color: #fff;
+	}
+
+	.panel-form .btn-primary:disabled,
+	.panel-form .btn-secondary:disabled {
+		background: #e5e7eb;
+		color: #6b7280;
+		cursor: not-allowed;
+		opacity: 1;
+	}
+
+	.form-group input:disabled,
+	.form-group select:disabled {
+		background: #f8fafc;
+		color: #475569;
+		opacity: 1;
+	}
+
+	.search-result-delete:disabled {
+		opacity: 0.6;
+		cursor: wait;
+	}
+
+	.search-result:hover {
+		border-color: #9ca3af;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
 	}
 
 	.form-grid {
