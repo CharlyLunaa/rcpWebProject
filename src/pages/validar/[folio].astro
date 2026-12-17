@@ -16,6 +16,7 @@ type Certificado = {
 	prestador: string;
 	titular: string;
 	idPersonal?: string;
+	tipo?: string;
 	curso?: string;
 	emision: string;
 	publicKey: string;
@@ -102,7 +103,8 @@ const qrDataUrl = certificado
 									</p>
 
 									<p class="cert-desc">
-										Por haber completado y aprobado satisfactoriamente la capacitación teórico-práctica en:
+										Por su participación como{" "}
+										<b>{certificado.tipo || "Asistente"}</b> al Curso-Taller en:
 									</p>
 									<h2 class="cert-course">
 										{certificado.curso || "Reanimación Cardiopulmonar (RCP) Básico"}

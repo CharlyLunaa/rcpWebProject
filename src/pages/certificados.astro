@@ -125,6 +125,21 @@ const estaAutenticado = Boolean(usuarioActual);
 							</div>
 
 							<div class="form-group">
+								<label for="tipo">Tipo de participación</label>
+								<select id="tipo" required>
+									<option value="" disabled selected>
+										Selecciona un tipo
+									</option>
+									<option value="Asistente">Asistente</option>
+									<option value="Organizador">Organizador</option>
+									<option value="Coordinador">Coordinador</option>
+									<option value="Instructor">Instructor</option>
+									<option value="Instructor adjunto">Instructor adjunto</option>
+									<option value="Instructor en formación">Instructor en formación</option>
+								</select>
+							</div>
+
+							<div class="form-group">
 								<label for="curso">Curso</label>
 								<select id="curso" required>
 									<option value="" disabled selected>
@@ -299,9 +314,8 @@ const estaAutenticado = Boolean(usuarioActual);
 									</p>
 
 									<p class="cert-desc">
-										Por haber completado y aprobado
-										satisfactoriamente la capacitación
-										teórico-práctica en:
+										Por su participación como{" "}
+										<b><span id="out-tipo">---</span></b> al Curso-Taller en:
 									</p>
 									<h2 id="out-curso" class="cert-course">
 										Reanimación Cardiopulmonar (RCP) Básico
@@ -450,11 +464,17 @@ const estaAutenticado = Boolean(usuarioActual);
 	const form = document.getElementById("cert-form") as HTMLFormElement;
 	const btnPrint = document.getElementById("btn-print") as HTMLButtonElement;
 	const inputCurso = document.getElementById("curso") as HTMLSelectElement;
+	const inputTipo = document.getElementById("tipo") as HTMLSelectElement;
 
 	inputCurso?.addEventListener("change", () => {
 		if (inputCurso.value) {
 			document.getElementById("out-curso")!.textContent = inputCurso.value;
 		}
+	});
+
+	inputTipo?.addEventListener("change", () => {
+		document.getElementById("out-tipo")!.textContent =
+			inputTipo.value || "[tipo]";
 	});
 
 	form?.addEventListener("submit", async (e) => {
@@ -482,6 +502,9 @@ const estaAutenticado = Boolean(usuarioActual);
 				.value,
 			idPersonal: (
 				document.getElementById("idPersonal") as HTMLInputElement
+			).value,
+			tipo: (
+				document.getElementById("tipo") as HTMLSelectElement
 			).value,
 			curso: (document.getElementById("curso") as HTMLSelectElement).value,
 			emision: inputEmision.value,
@@ -511,6 +534,7 @@ const estaAutenticado = Boolean(usuarioActual);
 				resultado.titular;
 			document.getElementById("out-id-personal")!.textContent =
 				`Folio: ${resultado.idPersonal}`;
+			document.getElementById("out-tipo")!.textContent = resultado.tipo;
 			document.getElementById("out-curso")!.textContent =
 				resultado.curso;
 			document.getElementById("out-emision")!.textContent =

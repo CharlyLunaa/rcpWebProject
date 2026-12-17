@@ -17,6 +17,15 @@ const emisoresPermitidos = [
   'Betsaida Galilea Clemente',
 ];
 
+const tiposPermitidos = [
+  'Asistente',
+  'Organizador',
+  'Coordinador',
+  'Instructor',
+  'Instructor adjunto',
+  'Instructor en formación',
+];
+
 export const POST: APIRoute = async ({ request, cookies }) => {
   try {
     // 1. Verificar sesión mediante cookie rcp_session
@@ -30,10 +39,11 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
     // 2. Validaciones de datos
     const body = await request.json();
-    const { titular, idPersonal, curso, emision, vigencia, prestador, emisor, lugar } = body;
+    const { titular, idPersonal, tipo, curso, emision, vigencia, prestador, emisor, lugar } = body;
 
     const titularLimpio = String(titular ?? '').trim().toUpperCase();
     const idPersonalLimpio = String(idPersonal ?? '').trim();
+    const tipoLimpio = String(tipo ?? '').trim();
     const cursoLimpio = String(curso ?? '').trim();
     const prestadorLimpio = String(prestador ?? '').trim();
     const emisoresLimpios = [...new Set(
@@ -55,9 +65,16 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       'Primeros Auxilios',
     ];
 
-    if (titularLimpio.length < 3 || !idPersonalLimpio || !prestadorLimpio || !cursoLimpio || emisoresLimpios.length === 0 || !lugarLimpio) {
+    if (titularLimpio.length < 3 || !idPersonalLimpio || !tipoLimpio || !prestadorLimpio || !cursoLimpio || emisoresLimpios.length === 0 || !lugarLimpio) {
       return new Response(
         JSON.stringify({ error: 'Verifica que todos los campos obligatorios estén completos y que el nombre tenga mínimo 3 caracteres' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (!tiposPermitidos.includes(tipoLimpio)) {
+      return new Response(
+        JSON.stringify({ error: 'Selecciona un tipo de participación válido' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
@@ -125,6 +142,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       folio,
       titular: titularLimpio,
       idPersonal: idPersonalLimpio,
+      tipo: tipoLimpio,
       curso: cursoLimpio,
       emision,
       vigencia,
@@ -140,6 +158,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       folio,
       titular: titularLimpio,
       idPersonal: idPersonalLimpio,
+      tipo: tipoLimpio,
       curso: cursoLimpio,
       emision,
       vigencia,
