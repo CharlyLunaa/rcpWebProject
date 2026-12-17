@@ -1,19 +1,32 @@
 ---
-import { Redis } from '@upstash/redis';
+import { Image } from "astro:assets";
+import { Redis } from "@upstash/redis";
+import QRCode from "qrcode";
+import logoRcp from "../../img/logorcp.webp";
 
 export const prerender = false;
 
+const nombreEmpresa = "Vida Vital RCP";
 const { folio } = Astro.params;
+
 const redis = new Redis({
-  url: import.meta.env.UPSTASH_REDIS_REST_URL || process.env.UPSTASH_REDIS_REST_URL,
-  token: import.meta.env.UPSTASH_REDIS_REST_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN,
+	url: import.meta.env.UPSTASH_REDIS_REST_URL || process.env.UPSTASH_REDIS_REST_URL,
+	token: import.meta.env.UPSTASH_REDIS_REST_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN,
 });
 
 const certificado = folio
-  ? await redis.get<Record<string, string>>(`cert:${folio.toUpperCase()}`)
-  : null;
+	? await redis.get<Record<string, string>>(`cert:${folio.toUpperCase()}`)
+	: null;
 
 const esVigente = certificado ? new Date(certificado.vigencia) >= new Date() : false;
+
+const urlValidacion = certificado
+	? `${Astro.url.origin}/validar/${certificado.folio}`
+	: "";
+
+const qrDataUrl = certificado
+	? await QRCode.toDataURL(urlValidacion, { width: 220, margin: 1 })
+	: "";
 ---
 
 <html lang="es">
@@ -21,51 +34,418 @@ const esVigente = certificado ? new Date(certificado.vigencia) >= new Date() : f
 		<meta charset="utf-8" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<meta name="viewport" content="width=device-width" />
-		<title>Validación de Certificado {folio}</title>
+		<title>Validación de Certificado {folio} | {nombreEmpresa}</title>
 	</head>
-	<body style="font-family: system-ui, -apple-system, sans-serif; background: #f4f7fa; color: #2d3748; margin: 0; padding: 40px 16px;">
-		<main style="max-width: 640px; margin: 0 auto; background: #fff; padding: 32px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 1px solid #e2e8f0;">
+	<body>
+		<header class="navbar no-print">
+			<div class="container nav-content">
+				<a href="/" class="logo">
+					<Image src={logoRcp} alt={nombreEmpresa} class="logo-image" />
+				</a>
+				<nav class="nav-links">
+					<a href="/">Volver al inicio</a>
+				</nav>
+			</div>
+		</header>
+
+		<main class="container validation-layout">
 			{certificado ? (
-				<div>
-					<span style={`display: inline-block; padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; background: ${esVigente ? '#dcfce7' : '#fee2e2'}; color: ${esVigente ? '#166534' : '#991b1b'};`}>
-						{esVigente ? 'CERTIFICADO AUTÉNTICO Y VIGENTE' : 'CERTIFICADO EXPIRADO'}
-					</span>
-
-					<h1 style="margin: 18px 0 6px; color: #0f2942; font-size: 1.75rem;">{certificado.titular}</h1>
-					<p style="color: #64748b; margin: 0 0 20px; font-size: 0.95rem;">
-						Folio: <strong>{certificado.folio}</strong> | ID: <strong>{certificado.idPersonal}</strong>
-					</p>
-
-					<hr style="border: none; border-top: 1px solid #e2e8f0; margin-bottom: 20px;" />
-
-					<p style="margin: 8px 0;"><strong>Curso acreditado:</strong> {certificado.curso}</p>
-					<p style="margin: 8px 0;"><strong>Prestador emisor:</strong> {certificado.prestador}</p>
-					<p style="margin: 8px 0;">
-						<strong>Emisión:</strong> {certificado.emision} &nbsp;|&nbsp;
-						<strong>Vigencia:</strong> {certificado.vigencia}
-					</p>
-
-					<div style="margin-top: 24px; background: #f8fafc; padding: 14px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.78rem; word-break: break-all;">
-						<strong style="color: #0f2942; display: block; margin-bottom: 4px;">Clave Pública (ECDSA P-256):</strong>
-						<code style="color: #334155;">{certificado.publicKey}</code>
-						<strong style="color: #0f2942; display: block; margin: 12px 0 4px;">Firma Electrónica (SHA-256):</strong>
-						<code style="color: #334155;">{certificado.firma}</code>
+				<>
+					<div class="status-bar no-print">
+						<span class={`status-badge ${esVigente ? "vigente" : "expirado"}`}>
+							{esVigente ? "CERTIFICADO AUTÉNTICO Y VIGENTE" : "CERTIFICADO EXPIRADO"}
+						</span>
+						<button type="button" onclick="window.print()" class="btn-secondary">
+							Imprimir / Guardar PDF
+						</button>
 					</div>
-				</div>
+
+					<section class="preview-wrapper">
+						<div id="certificado-doc" class="certificate-paper">
+							<div class="cert-border">
+								<header class="cert-header">
+									<Image src={logoRcp} alt={nombreEmpresa} class="cert-logo" />
+									<div class="cert-issuer">
+										<span class="label-mini">PRESTADOR DE SERVICIOS EMISOR</span>
+										<strong>{certificado.prestador}</strong>
+									</div>
+								</header>
+
+								<div class="cert-body">
+									<p class="cert-intro">Otorga la presente constancia de acreditación a:</p>
+									<h1 class="cert-name">{certificado.titular}</h1>
+									<p class="cert-id">
+										Identificación / Folio personal:{" "}
+										<strong>{certificado.idPersonal} | Folio: {certificado.folio}</strong>
+									</p>
+
+									<p class="cert-desc">
+										Por haber completado y aprobado satisfactoriamente la capacitación teórico-práctica en:
+									</p>
+									<h2 class="cert-course">{certificado.curso}</h2>
+
+									<div class="cert-dates">
+										<div>
+											<span>Fecha de emisión:</span>
+											<strong>{certificado.emision}</strong>
+										</div>
+										<div>
+											<span>Vigencia válida hasta:</span>
+											<strong>{certificado.vigencia}</strong>
+										</div>
+									</div>
+								</div>
+
+								<footer class="cert-crypto">
+									<div class="crypto-row">
+										<span class="crypto-label">
+											ALGORITMO Y CLAVE PÚBLICA DEL EMISOR (ECDSA P-256 / SPKI):
+										</span>
+										<code class="crypto-code">{certificado.publicKey}</code>
+									</div>
+									<div class="crypto-row">
+										<span class="crypto-label">
+											FIRMA ELECTRÓNICA DEL PRESTADOR DE SERVICIOS (SHA-256):
+										</span>
+										<code class="crypto-code">{certificado.firma}</code>
+									</div>
+									<p class="legal-note">
+										Constancia privada de capacitación emitida electrónicamente. La firma digital garantiza la integridad de los datos del titular, vigencia y entidad emisora.
+									</p>
+									<div class="qr-box">
+										<img
+											src={qrDataUrl}
+											alt="Código QR de validación"
+											style="width: 100px; height: 100px; flex-shrink: 0;"
+										/>
+										<div>
+											<span class="crypto-label">VALIDACIÓN EN LÍNEA</span>
+											<p class="legal-note">
+												Escanea el código QR para verificar la autenticidad y vigencia de este certificado en la base de datos.
+											</p>
+											<code class="crypto-code">{urlValidacion}</code>
+										</div>
+									</div>
+								</footer>
+							</div>
+						</div>
+					</section>
+				</>
 			) : (
-				<div>
-					<h1 style="color: #d92638; margin-top: 0;">Folio no encontrado</h1>
-					<p style="color: #475569;">
+				<section class="not-found-card">
+					<h1>Folio no encontrado</h1>
+					<p>
 						No existe ningún certificado registrado con el folio <strong>{folio}</strong>.
 					</p>
-				</div>
+					<a href="/" class="btn-primary">Volver al inicio</a>
+				</section>
 			)}
-
-			<div style="margin-top: 28px; text-align: center;">
-				<a href="/" style="color: #0f2942; font-weight: 600; text-decoration: none; font-size: 0.9rem;">
-					&larr; Volver al inicio
-				</a>
-			</div>
 		</main>
 	</body>
 </html>
+
+<style>
+	:root {
+		--color-primario: #d92638;
+		--color-secundario: #0f2942;
+		--color-fondo-suave: #f4f7fa;
+		--color-texto: #2d3748;
+	}
+
+	* {
+		box-sizing: border-box;
+		margin: 0;
+		padding: 0;
+	}
+
+	body {
+		font-family: system-ui, -apple-system, sans-serif;
+		background: var(--color-fondo-suave);
+		color: var(--color-texto);
+	}
+
+	.container {
+		width: 92%;
+		max-width: 920px;
+		margin: 0 auto;
+	}
+
+	.navbar {
+		background: #fff;
+		border-bottom: 1px solid #e2e8f0;
+		margin-bottom: 28px;
+	}
+
+	.nav-content {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		height: 70px;
+	}
+
+	.logo-image {
+		width: 140px;
+		height: 56px;
+		object-fit: contain;
+	}
+
+	.nav-links a {
+		text-decoration: none;
+		color: var(--color-secundario);
+		font-weight: 600;
+	}
+
+	.validation-layout {
+		padding-bottom: 60px;
+	}
+
+	.status-bar {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 12px;
+		margin-bottom: 18px;
+	}
+
+	.status-badge {
+		display: inline-block;
+		padding: 8px 16px;
+		border-radius: 20px;
+		font-size: 0.85rem;
+		font-weight: 700;
+	}
+
+	.status-badge.vigente {
+		background: #dcfce7;
+		color: #166534;
+	}
+
+	.status-badge.expirado {
+		background: #fee2e2;
+		color: #991b1b;
+	}
+
+	.btn-primary,
+	.btn-secondary {
+		display: inline-block;
+		padding: 10px 18px;
+		border-radius: 6px;
+		font-weight: 600;
+		border: none;
+		cursor: pointer;
+		font-size: 0.9rem;
+		text-decoration: none;
+	}
+
+	.btn-primary {
+		background: var(--color-primario);
+		color: #fff;
+	}
+
+	.btn-secondary {
+		background: var(--color-secundario);
+		color: #fff;
+	}
+
+	/* Diseño del Certificado */
+	.certificate-paper {
+		background: #fff;
+		padding: 24px;
+		border-radius: 8px;
+		box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+	}
+
+	.cert-border {
+		border: 3px double var(--color-secundario);
+		padding: 36px;
+		position: relative;
+	}
+
+	.cert-header {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		border-bottom: 2px solid var(--color-primario);
+		padding-bottom: 16px;
+		margin-bottom: 28px;
+		gap: 16px;
+	}
+
+	.cert-logo {
+		width: 130px;
+		height: 52px;
+		object-fit: contain;
+	}
+
+	.cert-issuer {
+		text-align: right;
+	}
+
+	.label-mini {
+		display: block;
+		font-size: 0.68rem;
+		letter-spacing: 0.06em;
+		color: #64748b;
+	}
+
+	.cert-issuer strong {
+		font-size: 0.9rem;
+		color: var(--color-secundario);
+	}
+
+	.cert-body {
+		text-align: center;
+		margin-bottom: 32px;
+	}
+
+	.cert-intro {
+		font-size: 1rem;
+		color: #475569;
+		margin-bottom: 10px;
+	}
+
+	.cert-name {
+		font-size: 1.9rem;
+		color: var(--color-secundario);
+		letter-spacing: 0.03em;
+		margin-bottom: 6px;
+	}
+
+	.cert-id {
+		font-size: 0.88rem;
+		color: #64748b;
+		margin-bottom: 22px;
+	}
+
+	.cert-desc {
+		font-size: 0.95rem;
+		color: #475569;
+		margin-bottom: 8px;
+	}
+
+	.cert-course {
+		font-size: 1.3rem;
+		color: var(--color-primario);
+		margin-bottom: 24px;
+	}
+
+	.cert-dates {
+		display: inline-flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 24px 36px;
+		background: #f8fafc;
+		padding: 10px 24px;
+		border-radius: 6px;
+		border: 1px solid #e2e8f0;
+		font-size: 0.88rem;
+	}
+
+	.cert-dates span {
+		color: #64748b;
+		margin-right: 6px;
+	}
+
+	/* Bloque Criptográfico */
+	.cert-crypto {
+		background: #f8fafc;
+		border: 1px solid #cbd5e1;
+		border-radius: 6px;
+		padding: 14px;
+		text-align: left;
+	}
+
+	.crypto-row {
+		margin-bottom: 10px;
+	}
+
+	.crypto-label {
+		display: block;
+		font-size: 0.68rem;
+		font-weight: 700;
+		color: var(--color-secundario);
+		margin-bottom: 2px;
+	}
+
+	.crypto-code {
+		display: block;
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+		font-size: 0.68rem;
+		color: #334155;
+		word-break: break-all;
+		background: #fff;
+		padding: 6px;
+		border: 1px solid #e2e8f0;
+		border-radius: 4px;
+	}
+
+	.legal-note {
+		font-size: 0.7rem;
+		color: #64748b;
+		margin-top: 8px;
+	}
+
+	.qr-box {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		margin-top: 12px;
+		padding-top: 12px;
+		border-top: 1px dashed #cbd5e1;
+	}
+
+	.not-found-card {
+		background: #fff;
+		padding: 40px 24px;
+		border-radius: 10px;
+		border: 1px solid #e2e8f0;
+		text-align: center;
+	}
+
+	.not-found-card h1 {
+		color: var(--color-primario);
+		margin-bottom: 10px;
+	}
+
+	.not-found-card p {
+		color: #475569;
+		margin-bottom: 20px;
+	}
+
+	@media (max-width: 640px) {
+		.cert-border {
+			padding: 20px;
+		}
+		.cert-header {
+			flex-direction: column;
+			text-align: center;
+		}
+		.cert-issuer {
+			text-align: center;
+		}
+		.qr-box {
+			flex-direction: column;
+			text-align: center;
+		}
+	}
+
+	@media print {
+		body {
+			background: #fff;
+		}
+		.no-print {
+			display: none !important;
+		}
+		.container {
+			width: 100%;
+			max-width: 100%;
+			margin: 0;
+			padding: 0;
+		}
+		.certificate-paper {
+			box-shadow: none;
+			padding: 0;
+		}
+	}
+</style>
