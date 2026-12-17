@@ -49,9 +49,6 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       prestador,
       emisor,
       lugar,
-      direccionContacto,
-      telefonoContacto,
-      correoContacto,
     } = body;
 
     const titularLimpio = String(titular ?? '').trim().toUpperCase();
@@ -65,9 +62,6 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         .filter(Boolean),
     )];
     const lugarLimpio = String(lugar ?? '').trim();
-    const direccionContactoLimpia = String(direccionContacto ?? '').trim();
-    const telefonoContactoLimpio = String(telefonoContacto ?? '').trim();
-    const correoContactoLimpio = String(correoContacto ?? '').trim();
 
     const cursosPermitidos = [
       'Reanimación cardiopulmonar (RCP) Básica',
@@ -81,7 +75,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       'Primeros Auxilios',
     ];
 
-    if (titularLimpio.length < 3 || !idPersonalLimpio || !tipoLimpio || !prestadorLimpio || !cursoLimpio || emisoresLimpios.length === 0 || !lugarLimpio || !direccionContactoLimpia || !telefonoContactoLimpio || !correoContactoLimpio) {
+    if (titularLimpio.length < 3 || !idPersonalLimpio || !tipoLimpio || !prestadorLimpio || !cursoLimpio || emisoresLimpios.length === 0 || !lugarLimpio) {
       return new Response(
         JSON.stringify({ error: 'Verifica que todos los campos obligatorios estén completos y que el nombre tenga mínimo 3 caracteres' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
@@ -165,9 +159,6 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       prestador: prestadorLimpio,
       emisores,
       lugar: lugarLimpio,
-      direccionContacto: direccionContactoLimpia,
-      telefonoContacto: telefonoContactoLimpio,
-      correoContacto: correoContactoLimpio,
     });
     const sign = crypto.createSign('SHA256');
     sign.update(payload);
@@ -184,9 +175,6 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       prestador: prestadorLimpio,
       emisores,
       lugar: lugarLimpio,
-      direccionContacto: direccionContactoLimpia,
-      telefonoContacto: telefonoContactoLimpio,
-      correoContacto: correoContactoLimpio,
       emitidoPor: usuarioActual, 
       publicKey: `ECDSA-P256: ${publicKey.toString('base64')}`,
       firma: sign.sign(privateKey, 'base64'),

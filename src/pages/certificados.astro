@@ -1,6 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import { obtenerUsuarioSesion } from "./api/login";
+import { datosContacto } from "../contacto";
 import logoRcp from "../img/logorcp.webp";
 
 export const prerender = false;
@@ -265,40 +266,6 @@ const estaAutenticado = Boolean(usuarioActual);
 								/>
 							</div>
 
-							<fieldset class="form-group contact-fieldset">
-								<legend>Datos de contacto</legend>
-								<div class="form-group">
-									<label for="contactoDireccion">Dirección del lugar</label>
-									<input
-										type="text"
-										id="contactoDireccion"
-										placeholder="Ingresa la dirección"
-										required
-									/>
-								</div>
-								<div class="form-group">
-									<label for="contactoTelefono">Número telefónico</label>
-									<input
-										type="text"
-										id="contactoTelefono"
-										placeholder="Ingresa el número telefónico"
-										required
-									/>
-								</div>
-								<div class="form-group">
-									<label for="contactoCorreo">Correo electrónico</label>
-									<input
-										type="text"
-										id="contactoCorreo"
-										placeholder="Ingresa el correo electrónico"
-										required
-									/>
-								</div>
-								<small class="field-hint">
-									El enlace a la página principal se agregará automáticamente.
-								</small>
-							</fieldset>
-
 							<div class="actions">
 								<button type="submit" class="btn-primary">
 									Generar y Firmar Certificado
@@ -434,22 +401,24 @@ const estaAutenticado = Boolean(usuarioActual);
 									<span class="label-mini">LUGAR</span>
 									<strong id="out-lugar"></strong>
 								</div>
-								<div id="cert-contact-info" class="cert-contact" hidden>
+								<div class="cert-contact">
 									<div>
 										<span class="label-mini">DIRECCIÓN</span>
-										<strong id="out-contacto-direccion"></strong>
+										<strong>{datosContacto.direccion}</strong>
 									</div>
 									<div>
 										<span class="label-mini">TELÉFONO</span>
-										<strong id="out-contacto-telefono"></strong>
+										<strong>{datosContacto.telefono}</strong>
 									</div>
 									<div>
 										<span class="label-mini">CORREO ELECTRÓNICO</span>
-										<strong id="out-contacto-correo"></strong>
+										<strong>{datosContacto.correo}</strong>
 									</div>
 									<div>
 										<span class="label-mini">PÁGINA WEB</span>
-										<a id="out-pagina-principal" target="_blank" rel="noopener noreferrer"></a>
+										<a href={`${Astro.url.origin}/`} target="_blank" rel="noopener noreferrer">
+											{Astro.url.origin}/
+										</a>
 									</div>
 								</div>
 							</div>
@@ -566,15 +535,6 @@ const estaAutenticado = Boolean(usuarioActual);
 			).value,
 			emisor: emisoresSeleccionados,
 			lugar: (document.getElementById("lugar") as HTMLInputElement).value,
-			direccionContacto: (
-				document.getElementById("contactoDireccion") as HTMLInputElement
-			).value,
-			telefonoContacto: (
-				document.getElementById("contactoTelefono") as HTMLInputElement
-			).value,
-			correoContacto: (
-				document.getElementById("contactoCorreo") as HTMLInputElement
-			).value,
 		};
 
 		try {
@@ -630,18 +590,6 @@ const estaAutenticado = Boolean(usuarioActual);
 			}
 			document.getElementById("cert-lugar-info")!.hidden = !resultado.lugar;
 			document.getElementById("out-lugar")!.textContent = resultado.lugar;
-			document.getElementById("cert-contact-info")!.hidden = false;
-			document.getElementById("out-contacto-direccion")!.textContent =
-				resultado.direccionContacto;
-			document.getElementById("out-contacto-telefono")!.textContent =
-				resultado.telefonoContacto;
-			document.getElementById("out-contacto-correo")!.textContent =
-				resultado.correoContacto;
-			const paginaPrincipal = document.getElementById(
-				"out-pagina-principal",
-			) as HTMLAnchorElement;
-			paginaPrincipal.href = `${window.location.origin}/`;
-			paginaPrincipal.textContent = paginaPrincipal.href;
 			document.getElementById("out-pubkey")!.textContent =
 				resultado.publicKey;
 			document.getElementById("out-signature")!.textContent =
@@ -774,21 +722,6 @@ const estaAutenticado = Boolean(usuarioActual);
 	.emisor-fieldset {
 		border: 0;
 		min-width: 0;
-	}
-
-	.contact-fieldset {
-		border: 0;
-		min-width: 0;
-		padding-top: 12px;
-		border-top: 1px solid #e2e8f0;
-	}
-
-	.contact-fieldset legend {
-		font-size: 0.82rem;
-		font-weight: 600;
-		color: var(--color-secundario);
-		padding-top: 12px;
-		margin-bottom: 4px;
 	}
 
 	.emisor-fieldset legend {

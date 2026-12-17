@@ -2,6 +2,7 @@
 import { Image } from "astro:assets";
 import { Redis } from "@upstash/redis";
 import QRCode from "qrcode";
+import { datosContacto } from "../../contacto";
 import logoRcp from "../../img/logorcp.webp";
 
 export const prerender = false;
@@ -22,9 +23,6 @@ type Certificado = {
 	publicKey: string;
 	firma: string;
 	lugar: string;
-	direccionContacto?: string;
-	telefonoContacto?: string;
-	correoContacto?: string;
 	emisores?: EmisorCertificado[];
 	emisor?: string;
 	folioEmisor?: string | null;
@@ -175,36 +173,26 @@ const qrDataUrl = certificado
 										<strong>{certificado.lugar}</strong>
 									</div>
 								)}
-								{(certificado.direccionContacto ||
-									certificado.telefonoContacto ||
-									certificado.correoContacto) && (
-									<div class="cert-contact">
-										{certificado.direccionContacto && (
-											<div>
-												<span class="label-mini">DIRECCIÓN</span>
-												<strong>{certificado.direccionContacto}</strong>
-											</div>
-										)}
-										{certificado.telefonoContacto && (
-											<div>
-												<span class="label-mini">TELÉFONO</span>
-												<strong>{certificado.telefonoContacto}</strong>
-											</div>
-										)}
-										{certificado.correoContacto && (
-											<div>
-												<span class="label-mini">CORREO ELECTRÓNICO</span>
-												<strong>{certificado.correoContacto}</strong>
-											</div>
-										)}
-										<div>
-											<span class="label-mini">PÁGINA WEB</span>
-											<a href={`${Astro.url.origin}/`} target="_blank" rel="noopener noreferrer">
-												{Astro.url.origin}/
-											</a>
-										</div>
+								<div class="cert-contact">
+									<div>
+										<span class="label-mini">DIRECCIÓN</span>
+										<strong>{datosContacto.direccion}</strong>
 									</div>
-								)}
+									<div>
+										<span class="label-mini">TELÉFONO</span>
+										<strong>{datosContacto.telefono}</strong>
+									</div>
+									<div>
+										<span class="label-mini">CORREO ELECTRÓNICO</span>
+										<strong>{datosContacto.correo}</strong>
+									</div>
+									<div>
+										<span class="label-mini">PÁGINA WEB</span>
+										<a href={`${Astro.url.origin}/`} target="_blank" rel="noopener noreferrer">
+											{Astro.url.origin}/
+										</a>
+									</div>
+								</div>
 							</div>
 						</div>
 					</section>
