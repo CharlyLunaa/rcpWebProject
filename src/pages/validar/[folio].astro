@@ -74,6 +74,9 @@ const qrDataUrl = certificado
 								<div class="cert-body">
 									<p class="cert-intro">Otorga la presente constancia de acreditación a:</p>
 									<h1 class="cert-name">{certificado.titular}</h1>
+									<p class="cert-id">
+											Folio: {certificado.idPersonal ?? "No registrado"}
+									</p>
 
 									<p class="cert-desc">
 										Por haber completado y aprobado satisfactoriamente la capacitación teórico-práctica en:
@@ -106,7 +109,7 @@ const qrDataUrl = certificado
 										<code class="crypto-code">{certificado.firma}</code>
 									</div>
 									<p class="legal-note">
-										Constancia privada de capacitación emitida electrónicamente. La firma digital garantiza la integridad de los datos del titular, vigencia y entidad emisora.
+										Constancia privada de capacitación emitida electrónicamente. La firma digital garantiza la integridad de los datos del titular, ID personal, vigencia y entidad emisora.
 									</p>
 									<div class="qr-box">
 										<img

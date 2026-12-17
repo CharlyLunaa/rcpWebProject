@@ -124,6 +124,16 @@ const estaAutenticado =
 								/>
 							</div>
 
+							<div class="form-group">
+								<label for="idPersonal">Folio</label>
+								<input
+									type="text"
+									id="idPersonal"
+									placeholder="Ingresa el folio"
+									required
+								/>
+							</div>
+
 							<div class="row-2">
 								<div class="form-group">
 									<label for="fechaEmision">
@@ -203,6 +213,9 @@ const estaAutenticado =
 									<h1 id="out-titular" class="cert-name">
 										NOMBRE DEL TITULAR
 									</h1>
+									<p id="out-id-personal" class="cert-id">
+										Folio: --
+									</p>
 
 									<p class="cert-desc">
 										Por haber completado y aprobado
@@ -259,8 +272,8 @@ const estaAutenticado =
 										Constancia privada de capacitación
 										emitida electrónicamente. La firma
 										digital garantiza la integridad de los
-										datos del titular, vigencia y entidad
-										emisora.
+										datos del titular, folio,
+										vigencia y entidad emisora.
 									</p>
 									<div class="qr-box">
 										<img
@@ -363,6 +376,9 @@ const estaAutenticado =
 		const datos = {
 			titular: (document.getElementById("titular") as HTMLInputElement)
 				.value,
+			idPersonal: (
+				document.getElementById("idPersonal") as HTMLInputElement
+			).value,
 			emision: inputEmision.value,
 			vigencia: inputVigencia.value,
 			prestador: (
@@ -386,6 +402,8 @@ const estaAutenticado =
 
 			document.getElementById("out-titular")!.textContent =
 				resultado.titular;
+			document.getElementById("out-id-personal")!.textContent =
+				`Folio: ${resultado.idPersonal}`;
 			document.getElementById("out-emision")!.textContent =
 				resultado.emision;
 			document.getElementById("out-vigencia")!.textContent =

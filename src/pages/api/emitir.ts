@@ -32,14 +32,15 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
     // 2. Validaciones de datos
     const body = await request.json();
-    const { titular, emision, vigencia, prestador } = body;
+    const { titular, idPersonal, emision, vigencia, prestador } = body;
 
     const titularLimpio = String(titular ?? '').trim().toUpperCase();
+    const idPersonalLimpio = String(idPersonal ?? '').trim();
     const prestadorLimpio = String(prestador ?? '').trim();
 
-    if (titularLimpio.length < 3 || !prestadorLimpio) {
+    if (titularLimpio.length < 3 || !idPersonalLimpio || !prestadorLimpio) {
       return new Response(
-        JSON.stringify({ error: 'Verifica que todos los campos obligatorios estén completos (mínimo 3 caracteres en nombre)' }),
+        JSON.stringify({ error: 'Verifica que todos los campos obligatorios estén completos y que el nombre tenga mínimo 3 caracteres' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
@@ -88,6 +89,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     const payload = JSON.stringify({
       folio,
       titular: titularLimpio,
+      idPersonal: idPersonalLimpio,
       emision,
       vigencia,
       prestador: prestadorLimpio,
@@ -99,6 +101,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     const registro = {
       folio,
       titular: titularLimpio,
+      idPersonal: idPersonalLimpio,
       emision,
       vigencia,
       prestador: prestadorLimpio,
