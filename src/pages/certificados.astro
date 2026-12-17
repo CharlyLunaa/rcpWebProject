@@ -265,6 +265,40 @@ const estaAutenticado = Boolean(usuarioActual);
 								/>
 							</div>
 
+							<fieldset class="form-group contact-fieldset">
+								<legend>Datos de contacto</legend>
+								<div class="form-group">
+									<label for="contactoDireccion">Dirección del lugar</label>
+									<input
+										type="text"
+										id="contactoDireccion"
+										placeholder="Ingresa la dirección"
+										required
+									/>
+								</div>
+								<div class="form-group">
+									<label for="contactoTelefono">Número telefónico</label>
+									<input
+										type="text"
+										id="contactoTelefono"
+										placeholder="Ingresa el número telefónico"
+										required
+									/>
+								</div>
+								<div class="form-group">
+									<label for="contactoCorreo">Correo electrónico</label>
+									<input
+										type="text"
+										id="contactoCorreo"
+										placeholder="Ingresa el correo electrónico"
+										required
+									/>
+								</div>
+								<small class="field-hint">
+									El enlace a la página principal se agregará automáticamente.
+								</small>
+							</fieldset>
+
 							<div class="actions">
 								<button type="submit" class="btn-primary">
 									Generar y Firmar Certificado
@@ -400,6 +434,24 @@ const estaAutenticado = Boolean(usuarioActual);
 									<span class="label-mini">LUGAR</span>
 									<strong id="out-lugar"></strong>
 								</div>
+								<div id="cert-contact-info" class="cert-contact" hidden>
+									<div>
+										<span class="label-mini">DIRECCIÓN</span>
+										<strong id="out-contacto-direccion"></strong>
+									</div>
+									<div>
+										<span class="label-mini">TELÉFONO</span>
+										<strong id="out-contacto-telefono"></strong>
+									</div>
+									<div>
+										<span class="label-mini">CORREO ELECTRÓNICO</span>
+										<strong id="out-contacto-correo"></strong>
+									</div>
+									<div>
+										<span class="label-mini">PÁGINA WEB</span>
+										<a id="out-pagina-principal" target="_blank" rel="noopener noreferrer"></a>
+									</div>
+								</div>
 							</div>
 						</div>
 					</section>
@@ -514,6 +566,15 @@ const estaAutenticado = Boolean(usuarioActual);
 			).value,
 			emisor: emisoresSeleccionados,
 			lugar: (document.getElementById("lugar") as HTMLInputElement).value,
+			direccionContacto: (
+				document.getElementById("contactoDireccion") as HTMLInputElement
+			).value,
+			telefonoContacto: (
+				document.getElementById("contactoTelefono") as HTMLInputElement
+			).value,
+			correoContacto: (
+				document.getElementById("contactoCorreo") as HTMLInputElement
+			).value,
 		};
 
 		try {
@@ -569,6 +630,18 @@ const estaAutenticado = Boolean(usuarioActual);
 			}
 			document.getElementById("cert-lugar-info")!.hidden = !resultado.lugar;
 			document.getElementById("out-lugar")!.textContent = resultado.lugar;
+			document.getElementById("cert-contact-info")!.hidden = false;
+			document.getElementById("out-contacto-direccion")!.textContent =
+				resultado.direccionContacto;
+			document.getElementById("out-contacto-telefono")!.textContent =
+				resultado.telefonoContacto;
+			document.getElementById("out-contacto-correo")!.textContent =
+				resultado.correoContacto;
+			const paginaPrincipal = document.getElementById(
+				"out-pagina-principal",
+			) as HTMLAnchorElement;
+			paginaPrincipal.href = `${window.location.origin}/`;
+			paginaPrincipal.textContent = paginaPrincipal.href;
 			document.getElementById("out-pubkey")!.textContent =
 				resultado.publicKey;
 			document.getElementById("out-signature")!.textContent =
@@ -701,6 +774,21 @@ const estaAutenticado = Boolean(usuarioActual);
 	.emisor-fieldset {
 		border: 0;
 		min-width: 0;
+	}
+
+	.contact-fieldset {
+		border: 0;
+		min-width: 0;
+		padding-top: 12px;
+		border-top: 1px solid #e2e8f0;
+	}
+
+	.contact-fieldset legend {
+		font-size: 0.82rem;
+		font-weight: 600;
+		color: var(--color-secundario);
+		padding-top: 12px;
+		margin-bottom: 4px;
 	}
 
 	.emisor-fieldset legend {
@@ -899,6 +987,40 @@ const estaAutenticado = Boolean(usuarioActual);
 
 	.cert-location {
 		text-align: center;
+	}
+
+	.cert-contact {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: baseline;
+		gap: 4px 14px;
+		margin-top: 10px;
+		padding-top: 8px;
+		border-top: 1px solid #e2e8f0;
+		color: #64748b;
+	}
+
+	.cert-contact > div {
+		display: flex;
+		align-items: baseline;
+		gap: 4px;
+	}
+
+	.cert-contact .label-mini {
+		display: inline;
+		font-size: 0.58rem;
+		letter-spacing: 0.04em;
+		color: #94a3b8;
+	}
+
+	.cert-contact strong,
+	.cert-contact a {
+		display: inline;
+		font-size: 0.72rem;
+		font-weight: 400;
+		color: #64748b;
+		overflow-wrap: anywhere;
 	}
 
 	.cert-body {
