@@ -1,10 +1,28 @@
 ---
 import { Image } from "astro:assets";
+import crypto from "node:crypto";
+import { generarTokenSesion } from "./api/login";
 import logoRcp from "../img/logorcp.webp";
 
-const nombreEmpresa = "Vida Vital RCP";
+export const prerender = false;
+
+const nombreEmpresa = "C.I.E.C, S.A.S.";
 const organismoEmisor =
-	"Vida Vital RCP - Centro de Capacitación en Emergencias";
+	"Centro Integral de Entrenamiento y Capacitación, Sociedad por Acciones Simplificadas";
+
+const adminUser = import.meta.env.ADMIN_USER || process.env.ADMIN_USER || "";
+const adminSecret =
+	import.meta.env.ADMIN_SECRET || process.env.ADMIN_SECRET || "";
+const sessionCookie = Astro.cookies.get("rcp_session")?.value || "";
+const tokenEsperado =
+	adminUser && adminSecret ? generarTokenSesion(adminUser, adminSecret) : "";
+
+const bufA = Buffer.from(sessionCookie);
+const bufB = Buffer.from(tokenEsperado);
+const estaAutenticado =
+	Boolean(tokenEsperado) &&
+	bufA.length === bufB.length &&
+	crypto.timingSafeEqual(bufA, bufB);
 ---
 
 <html lang="es">
@@ -15,220 +33,305 @@ const organismoEmisor =
 		<title>Generador de Certificados | {nombreEmpresa}</title>
 	</head>
 	<body>
-		<header class="navbar no-print">
-			<div class="container nav-content">
-				<a href="/" class="logo">
+		{!estaAutenticado ? (
+			<main class="login-wrapper">
+				<section class="login-card">
 					<Image
 						src={logoRcp}
 						alt={nombreEmpresa}
 						class="logo-image"
 					/>
-				</a>
-				<nav class="nav-links">
-					<a href="/">Volver al inicio</a>
-				</nav>
-			</div>
-		</header>
-
-		<main class="container main-layout">
-			<!-- Panel de Captura (Se oculta al imprimir) -->
-			<section class="panel-form no-print">
-				<h2>Emisión de Certificado Digital</h2>
-				<p class="subtitle">
-					Completa los datos para generar el documento con sello
-					criptográfico ECDSA-SHA256.
-				</p>
-
-				<form id="cert-form" class="form-grid">
-					<div class="form-group">
-						<label for="titular">
-							Identidad del titular (Nombre completo)
-						</label>
-						<input
-							type="text"
-							id="titular"
-							placeholder="Ej. Carlos Adolfo Pérez Luna"
-							required
-						/>
-					</div>
-
-					<div class="form-group">
-						<label for="identificacion">
-							CURP / Matrícula o ID Personal
-						</label>
-						<input
-							type="text"
-							id="identificacion"
-							placeholder="Ej. PELC070101HDF..."
-							required
-						/>
-					</div>
-
-					<div class="form-group">
-						<label for="curso">Curso acreditado</label>
-						<select id="curso">
-							<option value="Reanimación Cardiopulmonar (RCP) Básico y Uso de DEA">
-								RCP Básico y Uso de DEA
-							</option>
-							<option value="Primeros Auxilios y Atención Prehospitalaria Básica">
-								Primeros Auxilios Empresariales
-							</option>
-							<option value="Soporte Vital Básico (BLS) para Personal de Salud">
-								Soporte Vital Básico (BLS)
-							</option>
-						</select>
-					</div>
-
-					<div class="row-2">
+					<h2>Acceso restringido</h2>
+					<p class="subtitle">
+						Inicia sesión para emitir certificados digitales.
+					</p>
+					<form id="login-form" class="form-grid">
 						<div class="form-group">
-							<label for="fechaEmision">Fecha de emisión</label>
-							<input type="date" id="fechaEmision" required />
+							<label for="usuario">Usuario</label>
+							<input
+								type="text"
+								id="usuario"
+								autocomplete="username"
+								required
+							/>
 						</div>
 						<div class="form-group">
-							<label for="fechaVigencia">Válido hasta</label>
-							<input type="date" id="fechaVigencia" required />
+							<label for="clave">Contraseña</label>
+							<input
+								type="password"
+								id="clave"
+								autocomplete="current-password"
+								required
+							/>
 						</div>
-					</div>
-
-					<div class="form-group">
-						<label for="prestador">
-							Nombre del prestador de servicios (Emisor)
-						</label>
-						<input
-							type="text"
-							id="prestador"
-							value={organismoEmisor}
-							required
-						/>
-					</div>
-
-					<div class="actions">
 						<button type="submit" class="btn-primary">
-							Generar y Firmar Certificado
+							Entrar
 						</button>
-						<button
-							type="button"
-							id="btn-print"
-							class="btn-secondary"
-							disabled
-						>
-							Imprimir / Guardar PDF
-						</button>
-					</div>
-				</form>
-			</section>
-
-			<!-- Vista Previa del Certificado -->
-			<section class="preview-wrapper">
-				<div id="certificado-doc" class="certificate-paper">
-					<div class="cert-border">
-						<header class="cert-header">
+						<p
+							id="login-error"
+							style="color: #d92638; font-size: 0.85rem; text-align: center;"
+						></p>
+					</form>
+				</section>
+			</main>
+		) : (
+			<>
+				<header class="navbar no-print">
+					<div class="container nav-content">
+						<a href="/" class="logo">
 							<Image
 								src={logoRcp}
 								alt={nombreEmpresa}
-								class="cert-logo"
+								class="logo-image"
 							/>
-							<div class="cert-issuer">
-								<span class="label-mini">
-									PRESTADOR DE SERVICIOS EMISOR
-								</span>
-								<strong id="out-prestador">
-									{organismoEmisor}
-								</strong>
+						</a>
+						<nav
+							class="nav-links"
+							style="display: flex; gap: 16px; align-items: center;"
+						>
+							<a href="/">Volver al inicio</a>
+							<button
+								type="button"
+								id="btn-logout"
+								class="btn-secondary"
+								style="padding: 6px 12px;"
+							>
+								Cerrar sesión
+							</button>
+						</nav>
+					</div>
+				</header>
+
+				<main class="container main-layout">
+					<!-- Panel de Captura (Se oculta al imprimir) -->
+					<section class="panel-form no-print">
+						<h2>Emisión de Certificado Digital</h2>
+						<p class="subtitle">
+							Completa los datos para generar el documento con
+							sello criptográfico ECDSA-SHA256.
+						</p>
+
+						<form id="cert-form" class="form-grid">
+							<div class="form-group">
+								<label for="titular">
+									Identidad del titular (Nombre completo)
+								</label>
+								<input
+									type="text"
+									id="titular"
+									placeholder="Ej. Carlos Adolfo Pérez Luna"
+									required
+								/>
 							</div>
-						</header>
 
-						<div class="cert-body">
-							<p class="cert-intro">
-								Otorga la presente constancia de acreditación a:
-							</p>
-							<h1 id="out-titular" class="cert-name">
-								NOMBRE DEL TITULAR
-							</h1>
-							<p class="cert-id">
-								Identificación / Folio personal:{" "}
-								<strong id="out-id">---</strong>
-							</p>
-
-							<p class="cert-desc">
-								Por haber completado y aprobado
-								satisfactoriamente la capacitación
-								teórico-práctica en:
-							</p>
-							<h2 id="out-curso" class="cert-course">
-								Reanimación Cardiopulmonar (RCP) Básico y Uso de
-								DEA
-							</h2>
-
-							<div class="cert-dates">
-								<div>
-									<span>Fecha de emisión:</span>
-									<strong id="out-emision">--/--/----</strong>
+							<div class="row-2">
+								<div class="form-group">
+									<label for="fechaEmision">
+										Fecha de emisión
+									</label>
+									<input
+										type="date"
+										id="fechaEmision"
+										required
+									/>
 								</div>
-								<div>
-									<span>Vigencia válida hasta:</span>
-									<strong id="out-vigencia">
-										--/--/----
-									</strong>
+								<div class="form-group">
+									<label for="fechaVigencia">
+										Válido hasta
+									</label>
+									<input
+										type="date"
+										id="fechaVigencia"
+										required
+									/>
 								</div>
+							</div>
+
+							<div class="form-group">
+								<label for="prestador">
+									Nombre del prestador de servicios (Emisor)
+								</label>
+								<input
+									type="text"
+									id="prestador"
+									value={organismoEmisor}
+									required
+								/>
+							</div>
+
+							<div class="actions">
+								<button type="submit" class="btn-primary">
+									Generar y Firmar Certificado
+								</button>
+								<button
+									type="button"
+									id="btn-print"
+									class="btn-secondary"
+									disabled
+								>
+									Imprimir / Guardar PDF
+								</button>
+							</div>
+						</form>
+					</section>
+
+					<!-- Vista Previa del Certificado -->
+					<section class="preview-wrapper">
+						<div id="certificado-doc" class="certificate-paper">
+							<div class="cert-border">
+								<header class="cert-header">
+									<Image
+										src={logoRcp}
+										alt={nombreEmpresa}
+										class="cert-logo"
+									/>
+									<div class="cert-issuer">
+										<span class="label-mini">
+											PRESTADOR DE SERVICIOS EMISOR
+										</span>
+										<strong id="out-prestador">
+											{organismoEmisor}
+										</strong>
+									</div>
+								</header>
+
+								<div class="cert-body">
+									<p class="cert-intro">
+										Otorga la presente constancia de
+										acreditación a:
+									</p>
+									<h1 id="out-titular" class="cert-name">
+										NOMBRE DEL TITULAR
+									</h1>
+
+									<p class="cert-desc">
+										Por haber completado y aprobado
+										satisfactoriamente la capacitación
+										teórico-práctica en:
+									</p>
+									<h2 id="out-curso" class="cert-course">
+										Reanimación Cardiopulmonar (RCP) Básico
+									</h2>
+
+									<div class="cert-dates">
+										<div>
+											<span>Fecha de emisión:</span>
+											<strong id="out-emision">
+												--/--/----
+											</strong>
+										</div>
+										<div>
+											<span>Vigencia válida hasta:</span>
+											<strong id="out-vigencia">
+												--/--/----
+											</strong>
+										</div>
+									</div>
+								</div>
+
+								<!-- Bloque Criptográfico -->
+								<footer class="cert-crypto">
+									<div class="crypto-row">
+										<span class="crypto-label">
+											ALGORITMO Y CLAVE PÚBLICA DEL EMISOR
+											(ECDSA P-256 / SPKI):
+										</span>
+										<code
+											id="out-pubkey"
+											class="crypto-code"
+										>
+											Pendiente de generación...
+										</code>
+									</div>
+									<div class="crypto-row">
+										<span class="crypto-label">
+											FIRMA ELECTRÓNICA DEL PRESTADOR DE
+											SERVICIOS (SHA-256):
+										</span>
+										<code
+											id="out-signature"
+											class="crypto-code"
+										>
+											Pendiente de firma...
+										</code>
+									</div>
+									<p class="legal-note">
+										Constancia privada de capacitación
+										emitida electrónicamente. La firma
+										digital garantiza la integridad de los
+										datos del titular, vigencia y entidad
+										emisora.
+									</p>
+									<div class="qr-box">
+										<img
+											id="out-qr"
+											alt="Código QR de validación"
+											style="display: none; width: 100px; height: 100px;"
+										/>
+										<div>
+											<span class="crypto-label">
+												VALIDACIÓN EN LÍNEA
+											</span>
+											<p class="legal-note">
+												Escanea el código QR para
+												verificar la autenticidad y
+												vigencia de este certificado en
+												la base de datos.
+											</p>
+											<code
+												id="out-url"
+												class="crypto-code"
+											>
+												Pendiente de emisión...
+											</code>
+										</div>
+									</div>
+								</footer>
 							</div>
 						</div>
-
-						<!-- Bloque Criptográfico -->
-						<footer class="cert-crypto">
-							<div class="crypto-row">
-								<span class="crypto-label">
-									ALGORITMO Y CLAVE PÚBLICA DEL EMISOR (ECDSA
-									P-256 / SPKI):
-								</span>
-								<code id="out-pubkey" class="crypto-code">
-									Pendiente de generación...
-								</code>
-							</div>
-							<div class="crypto-row">
-								<span class="crypto-label">
-									FIRMA ELECTRÓNICA DEL PRESTADOR DE SERVICIOS
-									(SHA-256):
-								</span>
-								<code id="out-signature" class="crypto-code">
-									Pendiente de firma...
-								</code>
-							</div>
-							<p class="legal-note">
-								Constancia privada de capacitación emitida
-								electrónicamente. La firma digital garantiza la
-								integridad de los datos del titular, vigencia y
-								entidad emisora.
-							</p>
-							<div class="qr-box">
-								<img
-									id="out-qr"
-									alt="Código QR de validación"
-									style="display: none; width: 100px; height: 100px;"
-								/>
-								<div>
-									<span class="crypto-label">
-										VALIDACIÓN EN LÍNEA
-									</span>
-									<p class="legal-note">
-										Escanea el código QR para verificar la
-										autenticidad y vigencia de este
-										certificado en la base de datos.
-									</p>
-									<code id="out-url" class="crypto-code">
-										Pendiente de emisión...
-									</code>
-								</div>
-							</div>
-						</footer>
-					</div>
-				</div>
-			</section>
-		</main>
+					</section>
+				</main>
+			</>
+		)}
 	</body>
 </html>
 
 <script>
+	const loginForm = document.getElementById(
+		"login-form",
+	) as HTMLFormElement | null;
+	loginForm?.addEventListener("submit", async (e) => {
+		e.preventDefault();
+		const errorEl = document.getElementById("login-error")!;
+		errorEl.textContent = "";
+
+		const res = await fetch("/api/login", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				usuario: (
+					document.getElementById("usuario") as HTMLInputElement
+				).value,
+				clave: (document.getElementById("clave") as HTMLInputElement)
+					.value,
+			}),
+		});
+
+		if (res.ok) {
+			window.location.reload();
+		} else {
+			const data = await res.json();
+			errorEl.textContent = data.error || "Credenciales inválidas";
+		}
+	});
+
+	document
+		.getElementById("btn-logout")
+		?.addEventListener("click", async () => {
+			await fetch("/api/login", { method: "DELETE" });
+			window.location.reload();
+		});
+
 	import QRCode from "qrcode";
 	const hoy = new Date();
 	const dosAnios = new Date();
@@ -433,6 +536,29 @@ const organismoEmisor =
 		border: 1px solid #cbd5e1;
 		border-radius: 6px;
 		font-size: 0.9rem;
+	}
+
+	.login-wrapper {
+		min-height: 100vh;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 24px;
+	}
+
+	.login-card {
+		background: #fff;
+		padding: 32px;
+		border-radius: 10px;
+		border: 1px solid #e2e8f0;
+		width: 100%;
+		max-width: 380px;
+		text-align: center;
+		box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+	}
+
+	.login-card .form-group {
+		text-align: left;
 	}
 
 	.row-2 {

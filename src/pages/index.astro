@@ -3,8 +3,8 @@ import { Image } from "astro:assets";
 import logoRcp from "../img/logorcp.webp";
 
 const nombreEmpresa = "Vida Vital RCP";
-const telefono = "+52 55 1234 5678";
-const correo = "contacto@vidavitalrcp.com";
+const telefono = "+52 735 215 7214";
+const whatsappNumero = "527352157214";
 const ciudad = "Ciudad de México y Área Metropolitana";
 ---
 
@@ -28,7 +28,6 @@ const ciudad = "Ciudad de México y Área Metropolitana";
 				<nav class="nav-links">
 					<a href="#inicio">Inicio</a>
 					<a href="#contacto">Contacto</a>
-					<a href="/certificados" class="btn-nav">Emitir Certificado</a>
 				</nav>
 			</div>
 		</header>
@@ -56,25 +55,20 @@ const ciudad = "Ciudad de México y Área Metropolitana";
 						<p>Cuéntanos cuántas personas deseas capacitar y te enviaremos una propuesta a la medida.</p>
 						<ul class="contact-list">
 							<li><strong>Teléfono / WhatsApp:</strong> {telefono}</li>
-							<li><strong>Correo electrónico:</strong> {correo}</li>
 							<li><strong>Cobertura:</strong> {ciudad}</li>
 						</ul>
 					</div>
 
-					<form class="contact-form" action="#" method="POST">
+					<form id="whatsapp-form" class="contact-form" data-whatsapp={whatsappNumero}>
 						<label>
 							Nombre o Empresa
-							<input type="text" name="nombre" placeholder="Ej. Juan Pérez / Empresa S.A." required />
-						</label>
-						<label>
-							Correo electrónico
-							<input type="email" name="email" placeholder="correo@ejemplo.com" required />
+							<input type="text" id="wa-nombre" name="nombre" placeholder="Ej. Juan Pérez / Empresa S.A." required />
 						</label>
 						<label>
 							Mensaje o número de participantes
-							<textarea name="mensaje" rows="3" placeholder="Necesitamos capacitar a 15 personas..."></textarea>
+							<textarea id="wa-mensaje" name="mensaje" rows="3" placeholder="Necesitamos capacitar a 15 personas..." required></textarea>
 						</label>
-						<button type="submit" class="btn-primary full-width">Enviar solicitud</button>
+						<button type="submit" class="btn-primary full-width">Enviar por WhatsApp</button>
 					</form>
 				</div>
 			</section>
@@ -88,6 +82,28 @@ const ciudad = "Ciudad de México y Área Metropolitana";
 		</footer>
 	</body>
 </html>
+
+<script>
+	const form = document.getElementById("whatsapp-form") as HTMLFormElement | null;
+
+	form?.addEventListener("submit", (e) => {
+		e.preventDefault();
+
+		const numero = form.dataset.whatsapp || "";
+		const nombre = (document.getElementById("wa-nombre") as HTMLInputElement).value.trim();
+		const mensaje = (document.getElementById("wa-mensaje") as HTMLTextAreaElement).value.trim();
+
+		const texto = [
+			"Hola, me interesa agendar una capacitación de RCP.",
+			"",
+			`Nombre o empresa: ${nombre}`,
+			`Detalles: ${mensaje}`
+		].join("\n");
+
+		const url = `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+		window.open(url, "_blank", "noopener,noreferrer");
+	});
+</script>
 
 <style>
 	:root {
