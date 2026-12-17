@@ -363,11 +363,6 @@ const estaAutenticado =
 		const datos = {
 			titular: (document.getElementById("titular") as HTMLInputElement)
 				.value,
-			idPersonal: (
-				document.getElementById("identificacion") as HTMLInputElement
-			).value,
-			curso: (document.getElementById("curso") as HTMLSelectElement)
-				.value,
 			emision: inputEmision.value,
 			vigencia: inputVigencia.value,
 			prestador: (
@@ -391,9 +386,6 @@ const estaAutenticado =
 
 			document.getElementById("out-titular")!.textContent =
 				resultado.titular;
-			document.getElementById("out-id")!.textContent =
-				`${resultado.idPersonal} | Folio: ${resultado.folio}`;
-			document.getElementById("out-curso")!.textContent = resultado.curso;
 			document.getElementById("out-emision")!.textContent =
 				resultado.emision;
 			document.getElementById("out-vigencia")!.textContent =
