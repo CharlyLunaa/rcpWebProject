@@ -15,3 +15,57 @@ const certificado = folio
 
 const esVigente = certificado ? new Date(certificado.vigencia) >= new Date() : false;
 ---
+
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="viewport" content="width=device-width" />
+		<title>Validación de Certificado {folio}</title>
+	</head>
+	<body style="font-family: system-ui, -apple-system, sans-serif; background: #f4f7fa; color: #2d3748; margin: 0; padding: 40px 16px;">
+		<main style="max-width: 640px; margin: 0 auto; background: #fff; padding: 32px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 1px solid #e2e8f0;">
+			{certificado ? (
+				<div>
+					<span style={`display: inline-block; padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; background: ${esVigente ? '#dcfce7' : '#fee2e2'}; color: ${esVigente ? '#166534' : '#991b1b'};`}>
+						{esVigente ? 'CERTIFICADO AUTÉNTICO Y VIGENTE' : 'CERTIFICADO EXPIRADO'}
+					</span>
+
+					<h1 style="margin: 18px 0 6px; color: #0f2942; font-size: 1.75rem;">{certificado.titular}</h1>
+					<p style="color: #64748b; margin: 0 0 20px; font-size: 0.95rem;">
+						Folio: <strong>{certificado.folio}</strong> | ID: <strong>{certificado.idPersonal}</strong>
+					</p>
+
+					<hr style="border: none; border-top: 1px solid #e2e8f0; margin-bottom: 20px;" />
+
+					<p style="margin: 8px 0;"><strong>Curso acreditado:</strong> {certificado.curso}</p>
+					<p style="margin: 8px 0;"><strong>Prestador emisor:</strong> {certificado.prestador}</p>
+					<p style="margin: 8px 0;">
+						<strong>Emisión:</strong> {certificado.emision} &nbsp;|&nbsp;
+						<strong>Vigencia:</strong> {certificado.vigencia}
+					</p>
+
+					<div style="margin-top: 24px; background: #f8fafc; padding: 14px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.78rem; word-break: break-all;">
+						<strong style="color: #0f2942; display: block; margin-bottom: 4px;">Clave Pública (ECDSA P-256):</strong>
+						<code style="color: #334155;">{certificado.publicKey}</code>
+						<strong style="color: #0f2942; display: block; margin: 12px 0 4px;">Firma Electrónica (SHA-256):</strong>
+						<code style="color: #334155;">{certificado.firma}</code>
+					</div>
+				</div>
+			) : (
+				<div>
+					<h1 style="color: #d92638; margin-top: 0;">Folio no encontrado</h1>
+					<p style="color: #475569;">
+						No existe ningún certificado registrado con el folio <strong>{folio}</strong>.
+					</p>
+				</div>
+			)}
+
+			<div style="margin-top: 28px; text-align: center;">
+				<a href="/" style="color: #0f2942; font-weight: 600; text-decoration: none; font-size: 0.9rem;">
+					&larr; Volver al inicio
+				</a>
+			</div>
+		</main>
+	</body>
+</html>
