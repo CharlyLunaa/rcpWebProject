@@ -36,7 +36,11 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     const idPersonalLimpio = String(idPersonal ?? '').trim();
     const cursoLimpio = String(curso ?? '').trim();
     const prestadorLimpio = String(prestador ?? '').trim();
-    const emisorLimpio = String(emisor ?? '').trim();
+    const emisoresLimpios = [...new Set(
+      (Array.isArray(emisor) ? emisor : [emisor])
+        .map((valor: unknown) => String(valor ?? '').trim())
+        .filter(Boolean),
+    )];
     const lugarLimpio = String(lugar ?? '').trim();
 
     const cursosPermitidos = [
@@ -51,16 +55,16 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       'Primeros Auxilios',
     ];
 
-    if (titularLimpio.length < 3 || !idPersonalLimpio || !prestadorLimpio || !cursoLimpio || !emisorLimpio || !lugarLimpio) {
+    if (titularLimpio.length < 3 || !idPersonalLimpio || !prestadorLimpio || !cursoLimpio || emisoresLimpios.length === 0 || !lugarLimpio) {
       return new Response(
         JSON.stringify({ error: 'Verifica que todos los campos obligatorios estén completos y que el nombre tenga mínimo 3 caracteres' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
-    if (!emisoresPermitidos.includes(emisorLimpio)) {
+    if (!emisoresLimpios.every((nombre: string) => emisoresPermitidos.includes(nombre))) {
       return new Response(
-        JSON.stringify({ error: 'Selecciona un emisor válido' }),
+        JSON.stringify({ error: 'Selecciona uno o más emisores válidos' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
@@ -106,6 +110,10 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     const anio = new Date().getFullYear();
     const sufijo = crypto.randomBytes(3).toString('hex').toUpperCase();
     const folio = `RCP-${anio}-${sufijo}`;
+    const emisores = emisoresLimpios.map((nombre: string) => ({
+      nombre,
+      folioEmisor: foliosEmisor[nombre] ?? null,
+    }));
 
     const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', {
       namedCurve: 'prime256v1',
@@ -121,8 +129,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       emision,
       vigencia,
       prestador: prestadorLimpio,
-      emisor: emisorLimpio,
-      folioEmisor: foliosEmisor[emisorLimpio] ?? null,
+      emisores,
       lugar: lugarLimpio,
     });
     const sign = crypto.createSign('SHA256');
@@ -137,8 +144,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       emision,
       vigencia,
       prestador: prestadorLimpio,
-      emisor: emisorLimpio,
-      folioEmisor: foliosEmisor[emisorLimpio] ?? null,
+      emisores,
       lugar: lugarLimpio,
       emitidoPor: usuarioActual, 
       publicKey: `ECDSA-P256: ${publicKey.toString('base64')}`,

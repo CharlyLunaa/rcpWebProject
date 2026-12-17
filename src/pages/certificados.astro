@@ -195,26 +195,50 @@ const estaAutenticado = Boolean(usuarioActual);
 								/>
 							</div>
 
-							<div class="form-group">
-								<label for="emisor">Emisor</label>
-								<select id="emisor" required>
-									<option value="" disabled selected>
-										Selecciona un emisor
-									</option>
-									<option value="Derek Santiago Araújo Martínez">
-										Derek Santiago Araújo Martínez
-									</option>
-									<option value="Eduardo Villalba Torres">
-										Eduardo Villalba Torres
-									</option>
-									<option value="Juan Carlos Ortega López">
-										Juan Carlos Ortega López
-									</option>
-									<option value="Betsaida Galilea Clemente">
-										Betsaida Galilea Clemente
-									</option>
-								</select>
-							</div>
+							<fieldset
+								class="form-group emisor-fieldset"
+								aria-describedby="emisor-ayuda"
+								aria-required="true"
+							>
+								<legend>Emisores</legend>
+								<div class="emisor-options">
+									<label class="emisor-option">
+										<input
+											type="checkbox"
+											name="emisor"
+											value="Derek Santiago Araújo Martínez"
+										/>
+										<span>Derek Santiago Araújo Martínez</span>
+									</label>
+									<label class="emisor-option">
+										<input
+											type="checkbox"
+											name="emisor"
+											value="Eduardo Villalba Torres"
+										/>
+										<span>Eduardo Villalba Torres</span>
+									</label>
+									<label class="emisor-option">
+										<input
+											type="checkbox"
+											name="emisor"
+											value="Juan Carlos Ortega López"
+										/>
+										<span>Juan Carlos Ortega López</span>
+									</label>
+									<label class="emisor-option">
+										<input
+											type="checkbox"
+											name="emisor"
+											value="Betsaida Galilea Clemente"
+										/>
+										<span>Betsaida Galilea Clemente</span>
+									</label>
+								</div>
+								<small id="emisor-ayuda" class="field-hint">
+									Selecciona al menos un emisor.
+								</small>
+							</fieldset>
 
 							<div class="form-group">
 								<label for="lugar">Lugar</label>
@@ -357,15 +381,8 @@ const estaAutenticado = Boolean(usuarioActual);
 										</div>
 									</div>
 								</footer>
-								<div id="cert-emisor-info" class="cert-extra-issuer" hidden>
-									<span class="label-mini">EMISOR</span>
-									<strong id="out-emisor"></strong>
-									<div id="cert-folio-emisor" hidden>
-										<span class="label-mini">FOLIO DEL EMISOR</span>
-										<strong id="out-folio-emisor"></strong>
-									</div>
-								</div>
-								<div id="cert-lugar-info" class="cert-extra-issuer" hidden>
+								<div id="cert-emisor-info" class="cert-issuers" hidden></div>
+								<div id="cert-lugar-info" class="cert-extra-issuer cert-location" hidden>
 									<span class="label-mini">LUGAR</span>
 									<strong id="out-lugar"></strong>
 								</div>
@@ -443,6 +460,17 @@ const estaAutenticado = Boolean(usuarioActual);
 	form?.addEventListener("submit", async (e) => {
 		e.preventDefault();
 
+		const emisoresSeleccionados = Array.from(
+			form.querySelectorAll<HTMLInputElement>(
+				'input[name="emisor"]:checked',
+			),
+			(checkbox) => checkbox.value,
+		);
+		if (emisoresSeleccionados.length === 0) {
+			alert("Selecciona al menos un emisor");
+			return;
+		}
+
 		const submitBtn = form.querySelector(
 			'button[type="submit"]',
 		) as HTMLButtonElement;
@@ -461,8 +489,7 @@ const estaAutenticado = Boolean(usuarioActual);
 			prestador: (
 				document.getElementById("prestador") as HTMLInputElement
 			).value,
-			emisor: (document.getElementById("emisor") as HTMLSelectElement)
-				.value,
+			emisor: emisoresSeleccionados,
 			lugar: (document.getElementById("lugar") as HTMLInputElement).value,
 		};
 
@@ -495,16 +522,26 @@ const estaAutenticado = Boolean(usuarioActual);
 			const emisorInfo = document.getElementById(
 				"cert-emisor-info",
 			) as HTMLDivElement;
-			emisorInfo.hidden = !resultado.emisor;
-			document.getElementById("out-emisor")!.textContent =
-				resultado.emisor;
-			const folioEmisorInfo = document.getElementById(
-				"cert-folio-emisor",
-			) as HTMLDivElement;
-			folioEmisorInfo.hidden = !resultado.folioEmisor;
-			if (resultado.folioEmisor) {
-				document.getElementById("out-folio-emisor")!.textContent =
-					resultado.folioEmisor;
+			emisorInfo.replaceChildren();
+			emisorInfo.hidden = resultado.emisores.length === 0;
+			for (const emisor of resultado.emisores) {
+				const ficha = document.createElement("div");
+				ficha.className = "cert-emisor-card";
+				const etiqueta = document.createElement("span");
+				etiqueta.className = "label-mini";
+				etiqueta.textContent = "EMISOR";
+				const nombre = document.createElement("strong");
+				nombre.textContent = emisor.nombre;
+				ficha.append(etiqueta, nombre);
+				if (emisor.folioEmisor) {
+					const etiquetaFolio = document.createElement("span");
+					etiquetaFolio.className = "label-mini";
+					etiquetaFolio.textContent = "FOLIO DEL EMISOR";
+					const folioEmisor = document.createElement("strong");
+					folioEmisor.textContent = emisor.folioEmisor;
+					ficha.append(etiquetaFolio, folioEmisor);
+				}
+				emisorInfo.append(ficha);
 			}
 			document.getElementById("cert-lugar-info")!.hidden = !resultado.lugar;
 			document.getElementById("out-lugar")!.textContent = resultado.lugar;
@@ -632,6 +669,48 @@ const estaAutenticado = Boolean(usuarioActual);
 		gap: 4px;
 	}
 
+	.field-hint {
+		color: #64748b;
+		font-size: 0.8rem;
+	}
+
+	.emisor-fieldset {
+		border: 0;
+		min-width: 0;
+	}
+
+	.emisor-fieldset legend {
+		font-size: 0.82rem;
+		font-weight: 600;
+		color: var(--color-secundario);
+		margin-bottom: 4px;
+	}
+
+	.emisor-options {
+		display: grid;
+		gap: 8px;
+	}
+
+	.emisor-fieldset .emisor-option {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--color-texto);
+		font-size: 0.9rem;
+		font-weight: 400;
+		cursor: pointer;
+	}
+
+	.emisor-option input {
+		width: 16px;
+		height: 16px;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		accent-color: var(--color-primario);
+	}
+
 	.form-group label {
 		font-size: 0.82rem;
 		font-weight: 600;
@@ -754,7 +833,6 @@ const estaAutenticado = Boolean(usuarioActual);
 
 	.cert-extra-issuer {
 		margin-top: 16px;
-		text-align: center;
 		color: var(--color-secundario);
 	}
 
@@ -762,6 +840,41 @@ const estaAutenticado = Boolean(usuarioActual);
 		display: block;
 		margin-bottom: 8px;
 		font-size: 0.9rem;
+	}
+
+	.cert-issuers {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px 18px;
+		margin-top: 18px;
+		color: var(--color-secundario);
+		text-align: center;
+	}
+
+	:global(.cert-emisor-card) {
+		border-top: 1px solid #cbd5e1;
+		min-width: 0;
+		padding: 7px 8px 0;
+	}
+
+	:global(.cert-emisor-card .label-mini) {
+		display: block;
+		margin-bottom: 2px;
+		font-size: 0.68rem;
+		letter-spacing: 0.06em;
+		color: #64748b;
+	}
+
+	:global(.cert-emisor-card strong) {
+		display: block;
+		margin-bottom: 8px;
+		font-size: 0.9rem;
+		color: var(--color-secundario);
+		overflow-wrap: anywhere;
+	}
+
+	.cert-location {
+		text-align: center;
 	}
 
 	.cert-body {
@@ -869,6 +982,12 @@ const estaAutenticado = Boolean(usuarioActual);
 		}
 	}
 
+	@media (max-width: 640px) {
+		.cert-issuers {
+			grid-template-columns: 1fr;
+		}
+	}
+
 	/* Estilos exclusivos para impresión / exportación a PDF */
 	@media print {
 		body {
@@ -887,6 +1006,10 @@ const estaAutenticado = Boolean(usuarioActual);
 		.certificate-paper {
 			box-shadow: none;
 			padding: 0;
+		}
+		.cert-issuers {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 10px 16px;
 		}
 	}
 </style>

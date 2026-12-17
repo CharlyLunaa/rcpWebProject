@@ -9,15 +9,38 @@ export const prerender = false;
 const nombreEmpresa = "Vida Vital RCP";
 const { folio } = Astro.params;
 
+type EmisorCertificado = { nombre: string; folioEmisor: string | null };
+type Certificado = {
+	folio: string;
+	vigencia: string;
+	prestador: string;
+	titular: string;
+	idPersonal?: string;
+	curso?: string;
+	emision: string;
+	publicKey: string;
+	firma: string;
+	lugar: string;
+	emisores?: EmisorCertificado[];
+	emisor?: string;
+	folioEmisor?: string | null;
+};
+
 const redis = new Redis({
 	url: import.meta.env.UPSTASH_REDIS_REST_URL || process.env.UPSTASH_REDIS_REST_URL,
 	token: import.meta.env.UPSTASH_REDIS_REST_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN,
 });
 
 const certificado = folio
-	? await redis.get<Record<string, string>>(`cert:${folio.toUpperCase()}`)
+	? await redis.get<Certificado>(`cert:${folio.toUpperCase()}`)
 	: null;
 
+const emisores = certificado
+	? certificado.emisores ??
+		(certificado.emisor
+			? [{ nombre: certificado.emisor, folioEmisor: certificado.folioEmisor ?? null }]
+			: [])
+	: [];
 const esVigente = certificado ? new Date(certificado.vigencia) >= new Date() : false;
 
 const urlValidacion = certificado
@@ -125,20 +148,24 @@ const qrDataUrl = certificado
 										</div>
 									</div>
 								</footer>
-								{certificado.emisor && (
-									<div class="cert-extra-issuer">
-										<span class="label-mini">EMISOR</span>
-										<strong>{certificado.emisor}</strong>
-										{certificado.folioEmisor && (
-											<>
-												<span class="label-mini">FOLIO DEL EMISOR</span>
-												<strong>{certificado.folioEmisor}</strong>
-											</>
-										)}
+								{emisores.length > 0 && (
+									<div class="cert-issuers">
+										{emisores.map((emisor) => (
+											<div class="cert-emisor-card">
+												<span class="label-mini">EMISOR</span>
+												<strong>{emisor.nombre}</strong>
+												{emisor.folioEmisor && (
+													<>
+														<span class="label-mini">FOLIO DEL EMISOR</span>
+														<strong>{emisor.folioEmisor}</strong>
+													</>
+												)}
+											</div>
+										))}
 									</div>
 								)}
 								{certificado.lugar && (
-									<div class="cert-extra-issuer">
+									<div class="cert-extra-issuer cert-location">
 										<span class="label-mini">LUGAR</span>
 										<strong>{certificado.lugar}</strong>
 									</div>
@@ -312,7 +339,6 @@ const qrDataUrl = certificado
 
 	.cert-extra-issuer {
 		margin-top: 16px;
-		text-align: center;
 		color: var(--color-secundario);
 	}
 
@@ -320,6 +346,41 @@ const qrDataUrl = certificado
 		display: block;
 		margin-bottom: 8px;
 		font-size: 0.9rem;
+	}
+
+	.cert-issuers {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px 18px;
+		margin-top: 18px;
+		color: var(--color-secundario);
+		text-align: center;
+	}
+
+	:global(.cert-emisor-card) {
+		border-top: 1px solid #cbd5e1;
+		min-width: 0;
+		padding: 7px 8px 0;
+	}
+
+	:global(.cert-emisor-card .label-mini) {
+		display: block;
+		margin-bottom: 2px;
+		font-size: 0.68rem;
+		letter-spacing: 0.06em;
+		color: #64748b;
+	}
+
+	:global(.cert-emisor-card strong) {
+		display: block;
+		margin-bottom: 8px;
+		font-size: 0.9rem;
+		color: var(--color-secundario);
+		overflow-wrap: anywhere;
+	}
+
+	.cert-location {
+		text-align: center;
 	}
 
 	.cert-body {
@@ -452,6 +513,9 @@ const qrDataUrl = certificado
 		.cert-issuer {
 			text-align: center;
 		}
+		.cert-issuers {
+			grid-template-columns: 1fr;
+		}
 		.qr-box {
 			flex-direction: column;
 			text-align: center;
@@ -474,6 +538,10 @@ const qrDataUrl = certificado
 		.certificate-paper {
 			box-shadow: none;
 			padding: 0;
+		}
+		.cert-issuers {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 10px 16px;
 		}
 	}
 </style>
