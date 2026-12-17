@@ -1,0 +1,17 @@
+---
+import { Redis } from '@upstash/redis';
+
+export const prerender = false;
+
+const { folio } = Astro.params;
+const redis = new Redis({
+  url: import.meta.env.UPSTASH_REDIS_REST_URL || process.env.UPSTASH_REDIS_REST_URL,
+  token: import.meta.env.UPSTASH_REDIS_REST_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN,
+});
+
+const certificado = folio
+  ? await redis.get<Record<string, string>>(`cert:${folio.toUpperCase()}`)
+  : null;
+
+const esVigente = certificado ? new Date(certificado.vigencia) >= new Date() : false;
+---

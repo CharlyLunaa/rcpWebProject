@@ -1,0 +1,646 @@
+---
+import { Image } from "astro:assets";
+import logoRcp from "../img/logorcp.webp";
+
+const nombreEmpresa = "Vida Vital RCP";
+const organismoEmisor =
+	"Vida Vital RCP - Centro de Capacitación en Emergencias";
+---
+
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="viewport" content="width=device-width" />
+		<title>Generador de Certificados | {nombreEmpresa}</title>
+	</head>
+	<body>
+		<header class="navbar no-print">
+			<div class="container nav-content">
+				<a href="/" class="logo">
+					<Image
+						src={logoRcp}
+						alt={nombreEmpresa}
+						class="logo-image"
+					/>
+				</a>
+				<nav class="nav-links">
+					<a href="/">Volver al inicio</a>
+				</nav>
+			</div>
+		</header>
+
+		<main class="container main-layout">
+			<!-- Panel de Captura (Se oculta al imprimir) -->
+			<section class="panel-form no-print">
+				<h2>Emisión de Certificado Digital</h2>
+				<p class="subtitle">
+					Completa los datos para generar el documento con sello
+					criptográfico ECDSA-SHA256.
+				</p>
+
+				<form id="cert-form" class="form-grid">
+					<div class="form-group">
+						<label for="titular">
+							Identidad del titular (Nombre completo)
+						</label>
+						<input
+							type="text"
+							id="titular"
+							placeholder="Ej. Carlos Adolfo Pérez Luna"
+							required
+						/>
+					</div>
+
+					<div class="form-group">
+						<label for="identificacion">
+							CURP / Matrícula o ID Personal
+						</label>
+						<input
+							type="text"
+							id="identificacion"
+							placeholder="Ej. PELC070101HDF..."
+							required
+						/>
+					</div>
+
+					<div class="form-group">
+						<label for="curso">Curso acreditado</label>
+						<select id="curso">
+							<option value="Reanimación Cardiopulmonar (RCP) Básico y Uso de DEA">
+								RCP Básico y Uso de DEA
+							</option>
+							<option value="Primeros Auxilios y Atención Prehospitalaria Básica">
+								Primeros Auxilios Empresariales
+							</option>
+							<option value="Soporte Vital Básico (BLS) para Personal de Salud">
+								Soporte Vital Básico (BLS)
+							</option>
+						</select>
+					</div>
+
+					<div class="row-2">
+						<div class="form-group">
+							<label for="fechaEmision">Fecha de emisión</label>
+							<input type="date" id="fechaEmision" required />
+						</div>
+						<div class="form-group">
+							<label for="fechaVigencia">Válido hasta</label>
+							<input type="date" id="fechaVigencia" required />
+						</div>
+					</div>
+
+					<div class="form-group">
+						<label for="prestador">
+							Nombre del prestador de servicios (Emisor)
+						</label>
+						<input
+							type="text"
+							id="prestador"
+							value={organismoEmisor}
+							required
+						/>
+					</div>
+
+					<div class="actions">
+						<button type="submit" class="btn-primary">
+							Generar y Firmar Certificado
+						</button>
+						<button
+							type="button"
+							id="btn-print"
+							class="btn-secondary"
+							disabled
+						>
+							Imprimir / Guardar PDF
+						</button>
+					</div>
+				</form>
+			</section>
+
+			<!-- Vista Previa del Certificado -->
+			<section class="preview-wrapper">
+				<div id="certificado-doc" class="certificate-paper">
+					<div class="cert-border">
+						<header class="cert-header">
+							<Image
+								src={logoRcp}
+								alt={nombreEmpresa}
+								class="cert-logo"
+							/>
+							<div class="cert-issuer">
+								<span class="label-mini">
+									PRESTADOR DE SERVICIOS EMISOR
+								</span>
+								<strong id="out-prestador">
+									{organismoEmisor}
+								</strong>
+							</div>
+						</header>
+
+						<div class="cert-body">
+							<p class="cert-intro">
+								Otorga la presente constancia de acreditación a:
+							</p>
+							<h1 id="out-titular" class="cert-name">
+								NOMBRE DEL TITULAR
+							</h1>
+							<p class="cert-id">
+								Identificación / Folio personal:{" "}
+								<strong id="out-id">---</strong>
+							</p>
+
+							<p class="cert-desc">
+								Por haber completado y aprobado
+								satisfactoriamente la capacitación
+								teórico-práctica en:
+							</p>
+							<h2 id="out-curso" class="cert-course">
+								Reanimación Cardiopulmonar (RCP) Básico y Uso de
+								DEA
+							</h2>
+
+							<div class="cert-dates">
+								<div>
+									<span>Fecha de emisión:</span>
+									<strong id="out-emision">--/--/----</strong>
+								</div>
+								<div>
+									<span>Vigencia válida hasta:</span>
+									<strong id="out-vigencia">
+										--/--/----
+									</strong>
+								</div>
+							</div>
+						</div>
+
+						<!-- Bloque Criptográfico -->
+						<footer class="cert-crypto">
+							<div class="crypto-row">
+								<span class="crypto-label">
+									ALGORITMO Y CLAVE PÚBLICA DEL EMISOR (ECDSA
+									P-256 / SPKI):
+								</span>
+								<code id="out-pubkey" class="crypto-code">
+									Pendiente de generación...
+								</code>
+							</div>
+							<div class="crypto-row">
+								<span class="crypto-label">
+									FIRMA ELECTRÓNICA DEL PRESTADOR DE SERVICIOS
+									(SHA-256):
+								</span>
+								<code id="out-signature" class="crypto-code">
+									Pendiente de firma...
+								</code>
+							</div>
+							<p class="legal-note">
+								Constancia privada de capacitación emitida
+								electrónicamente. La firma digital garantiza la
+								integridad de los datos del titular, vigencia y
+								entidad emisora.
+							</p>
+							<div class="qr-box">
+								<img
+									id="out-qr"
+									alt="Código QR de validación"
+									style="display: none; width: 100px; height: 100px;"
+								/>
+								<div>
+									<span class="crypto-label">
+										VALIDACIÓN EN LÍNEA
+									</span>
+									<p class="legal-note">
+										Escanea el código QR para verificar la
+										autenticidad y vigencia de este
+										certificado en la base de datos.
+									</p>
+									<code id="out-url" class="crypto-code">
+										Pendiente de emisión...
+									</code>
+								</div>
+							</div>
+						</footer>
+					</div>
+				</div>
+			</section>
+		</main>
+	</body>
+</html>
+
+<script>
+	import QRCode from "qrcode";
+	const hoy = new Date();
+	const dosAnios = new Date();
+	dosAnios.setFullYear(hoy.getFullYear() + 2);
+
+	const inputEmision = document.getElementById(
+		"fechaEmision",
+	) as HTMLInputElement;
+	const inputVigencia = document.getElementById(
+		"fechaVigencia",
+	) as HTMLInputElement;
+	if (inputEmision && inputVigencia) {
+		inputEmision.value = hoy.toISOString().split("T")[0];
+		inputVigencia.value = dosAnios.toISOString().split("T")[0];
+	}
+
+	const form = document.getElementById("cert-form") as HTMLFormElement;
+	const btnPrint = document.getElementById("btn-print") as HTMLButtonElement;
+
+	form?.addEventListener("submit", async (e) => {
+		e.preventDefault();
+
+		const submitBtn = form.querySelector(
+			'button[type="submit"]',
+		) as HTMLButtonElement;
+		submitBtn.disabled = true;
+		submitBtn.textContent = "Guardando y firmando...";
+
+		const datos = {
+			titular: (document.getElementById("titular") as HTMLInputElement)
+				.value,
+			idPersonal: (
+				document.getElementById("identificacion") as HTMLInputElement
+			).value,
+			curso: (document.getElementById("curso") as HTMLSelectElement)
+				.value,
+			emision: inputEmision.value,
+			vigencia: inputVigencia.value,
+			prestador: (
+				document.getElementById("prestador") as HTMLInputElement
+			).value,
+		};
+
+		try {
+			const res = await fetch("/api/emitir", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(datos),
+			});
+
+			const resultado = await res.json();
+
+			if (!res.ok) {
+				alert(resultado.error || "No se pudo emitir el certificado");
+				return;
+			}
+
+			document.getElementById("out-titular")!.textContent =
+				resultado.titular;
+			document.getElementById("out-id")!.textContent =
+				`${resultado.idPersonal} | Folio: ${resultado.folio}`;
+			document.getElementById("out-curso")!.textContent = resultado.curso;
+			document.getElementById("out-emision")!.textContent =
+				resultado.emision;
+			document.getElementById("out-vigencia")!.textContent =
+				resultado.vigencia;
+			document.getElementById("out-prestador")!.textContent =
+				resultado.prestador;
+			document.getElementById("out-pubkey")!.textContent =
+				resultado.publicKey;
+			document.getElementById("out-signature")!.textContent =
+				resultado.firma;
+
+			const urlValidacion = `${window.location.origin}/validar/${resultado.folio}`;
+			const qrDataUrl = await QRCode.toDataURL(urlValidacion, {
+				width: 220,
+				margin: 1,
+			});
+
+			const imgQr = document.getElementById("out-qr") as HTMLImageElement;
+			imgQr.src = qrDataUrl;
+			imgQr.style.display = "block";
+			document.getElementById("out-url")!.textContent = urlValidacion;
+
+			btnPrint.disabled = false;
+		} catch (err) {
+			alert("Error de conexión con el servidor");
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = "Generar y Firmar Certificado";
+		}
+	});
+
+	btnPrint?.addEventListener("click", () => {
+		window.print();
+	});
+</script>
+
+<style>
+	:root {
+		--color-primario: #d92638;
+		--color-secundario: #0f2942;
+		--color-fondo-suave: #f4f7fa;
+		--color-texto: #2d3748;
+	}
+
+	* {
+		box-sizing: border-box;
+		margin: 0;
+		padding: 0;
+	}
+
+	body {
+		font-family:
+			system-ui,
+			-apple-system,
+			sans-serif;
+		background: var(--color-fondo-suave);
+		color: var(--color-texto);
+	}
+
+	.container {
+		width: 92%;
+		max-width: 1200px;
+		margin: 0 auto;
+	}
+
+	.navbar {
+		background: #fff;
+		border-bottom: 1px solid #e2e8f0;
+		margin-bottom: 32px;
+	}
+
+	.nav-content {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		height: 70px;
+	}
+
+	.logo-image {
+		width: 140px;
+		height: 56px;
+		object-fit: contain;
+	}
+
+	.nav-links a {
+		text-decoration: none;
+		color: var(--color-secundario);
+		font-weight: 600;
+	}
+
+	.main-layout {
+		display: grid;
+		grid-template-columns: 380px 1fr;
+		gap: 32px;
+		align-items: start;
+		padding-bottom: 60px;
+	}
+
+	/* Formulario */
+	.panel-form {
+		background: #fff;
+		padding: 24px;
+		border-radius: 10px;
+		border: 1px solid #e2e8f0;
+	}
+
+	.panel-form h2 {
+		color: var(--color-secundario);
+		font-size: 1.35rem;
+		margin-bottom: 6px;
+	}
+
+	.subtitle {
+		font-size: 0.85rem;
+		color: #64748b;
+		margin-bottom: 20px;
+	}
+
+	.form-grid {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+
+	.form-group {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	.form-group label {
+		font-size: 0.82rem;
+		font-weight: 600;
+		color: var(--color-secundario);
+	}
+
+	.form-group input,
+	.form-group select {
+		padding: 9px 10px;
+		border: 1px solid #cbd5e1;
+		border-radius: 6px;
+		font-size: 0.9rem;
+	}
+
+	.row-2 {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 10px;
+	}
+
+	.actions {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		margin-top: 8px;
+	}
+
+	.btn-primary,
+	.btn-secondary {
+		padding: 11px;
+		border-radius: 6px;
+		font-weight: 600;
+		border: none;
+		cursor: pointer;
+		font-size: 0.92rem;
+	}
+
+	.btn-primary {
+		background: var(--color-primario);
+		color: #fff;
+	}
+
+	.btn-secondary {
+		background: var(--color-secundario);
+		color: #fff;
+	}
+
+	.btn-secondary:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+
+	/* Diseño del Certificado */
+	.certificate-paper {
+		background: #fff;
+		padding: 24px;
+		border-radius: 8px;
+		box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+	}
+
+	.cert-border {
+		border: 3px double var(--color-secundario);
+		padding: 36px;
+		position: relative;
+	}
+
+	.cert-header {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		border-bottom: 2px solid var(--color-primario);
+		padding-bottom: 16px;
+		margin-bottom: 28px;
+	}
+
+	.cert-logo {
+		width: 130px;
+		height: 52px;
+		object-fit: contain;
+	}
+
+	.cert-issuer {
+		text-align: right;
+	}
+
+	.label-mini {
+		display: block;
+		font-size: 0.68rem;
+		letter-spacing: 0.06em;
+		color: #64748b;
+	}
+
+	.cert-issuer strong {
+		font-size: 0.9rem;
+		color: var(--color-secundario);
+	}
+
+	.cert-body {
+		text-align: center;
+		margin-bottom: 32px;
+	}
+
+	.cert-intro {
+		font-size: 1rem;
+		color: #475569;
+		margin-bottom: 10px;
+	}
+
+	.cert-name {
+		font-size: 1.9rem;
+		color: var(--color-secundario);
+		letter-spacing: 0.03em;
+		margin-bottom: 6px;
+	}
+
+	.cert-id {
+		font-size: 0.88rem;
+		color: #64748b;
+		margin-bottom: 22px;
+	}
+
+	.cert-desc {
+		font-size: 0.95rem;
+		color: #475569;
+		margin-bottom: 8px;
+	}
+
+	.cert-course {
+		font-size: 1.3rem;
+		color: var(--color-primario);
+		margin-bottom: 24px;
+	}
+
+	.cert-dates {
+		display: inline-flex;
+		gap: 36px;
+		background: #f8fafc;
+		padding: 10px 24px;
+		border-radius: 6px;
+		border: 1px solid #e2e8f0;
+		font-size: 0.88rem;
+	}
+
+	.cert-dates span {
+		color: #64748b;
+		margin-right: 6px;
+	}
+
+	/* Bloque Criptográfico */
+	.cert-crypto {
+		background: #f8fafc;
+		border: 1px solid #cbd5e1;
+		border-radius: 6px;
+		padding: 14px;
+		text-align: left;
+	}
+
+	.crypto-row {
+		margin-bottom: 10px;
+	}
+
+	.crypto-label {
+		display: block;
+		font-size: 0.68rem;
+		font-weight: 700;
+		color: var(--color-secundario);
+		margin-bottom: 2px;
+	}
+
+	.crypto-code {
+		display: block;
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+		font-size: 0.68rem;
+		color: #334155;
+		word-break: break-all;
+		background: #fff;
+		padding: 6px;
+		border: 1px solid #e2e8f0;
+		border-radius: 4px;
+	}
+
+	.legal-note {
+		font-size: 0.7rem;
+		color: #64748b;
+		margin-top: 8px;
+	}
+
+	.qr-box {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		margin-top: 12px;
+		padding-top: 12px;
+		border-top: 1px dashed #cbd5e1;
+	}
+
+	@media (max-width: 900px) {
+		.main-layout {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	/* Estilos exclusivos para impresión / exportación a PDF */
+	@media print {
+		body {
+			background: #fff;
+		}
+		.no-print {
+			display: none !important;
+		}
+		.main-layout {
+			display: block;
+			width: 100%;
+			max-width: 100%;
+			margin: 0;
+			padding: 0;
+		}
+		.certificate-paper {
+			box-shadow: none;
+			padding: 0;
+		}
+	}
+</style>
