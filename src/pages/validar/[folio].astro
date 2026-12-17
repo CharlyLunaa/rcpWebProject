@@ -81,7 +81,9 @@ const qrDataUrl = certificado
 									<p class="cert-desc">
 										Por haber completado y aprobado satisfactoriamente la capacitación teórico-práctica en:
 									</p>
-									<h2 class="cert-course">{certificado.curso}</h2>
+									<h2 class="cert-course">
+										{certificado.curso || "Reanimación Cardiopulmonar (RCP) Básico"}
+									</h2>
 
 									<div class="cert-dates">
 										<div>
@@ -123,6 +125,24 @@ const qrDataUrl = certificado
 										</div>
 									</div>
 								</footer>
+								{certificado.emisor && (
+									<div class="cert-extra-issuer">
+										<span class="label-mini">EMISOR</span>
+										<strong>{certificado.emisor}</strong>
+										{certificado.folioEmisor && (
+											<>
+												<span class="label-mini">FOLIO DEL EMISOR</span>
+												<strong>{certificado.folioEmisor}</strong>
+											</>
+										)}
+									</div>
+								)}
+								{certificado.lugar && (
+									<div class="cert-extra-issuer">
+										<span class="label-mini">LUGAR</span>
+										<strong>{certificado.lugar}</strong>
+									</div>
+								)}
 							</div>
 						</div>
 					</section>
@@ -288,6 +308,18 @@ const qrDataUrl = certificado
 	.cert-issuer strong {
 		font-size: 0.9rem;
 		color: var(--color-secundario);
+	}
+
+	.cert-extra-issuer {
+		margin-top: 16px;
+		text-align: center;
+		color: var(--color-secundario);
+	}
+
+	.cert-extra-issuer strong {
+		display: block;
+		margin-bottom: 8px;
+		font-size: 0.9rem;
 	}
 
 	.cert-body {
