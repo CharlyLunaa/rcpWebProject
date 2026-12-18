@@ -190,7 +190,17 @@ const estaAutenticado = Boolean(usuarioActual);
 									<option value="Primeros Auxilios">
 										Primeros Auxilios
 									</option>
+									<option value="Otro">Otro</option>
 								</select>
+							</div>
+
+							<div id="curso-otro-campo" class="form-group" hidden>
+								<label for="cursoOtro">Nombre del curso</label>
+								<input
+									type="text"
+									id="cursoOtro"
+									placeholder="Ingresa el nombre del curso"
+								/>
 							</div>
 
 							<div class="row-2">
@@ -267,6 +277,25 @@ const estaAutenticado = Boolean(usuarioActual);
 										/>
 										<span>Betsaida Galilea Clemente</span>
 									</label>
+									<label class="emisor-option">
+										<input
+											type="checkbox"
+											name="emisor"
+											value="Otro"
+											id="emisor-otro"
+										/>
+										<span>Otro</span>
+									</label>
+								</div>
+								<div id="emisor-otro-campos" class="form-grid" hidden>
+									<div id="emisores-otros-list" class="form-grid"></div>
+									<button
+										type="button"
+										id="btn-add-emisor-otro"
+										class="btn-secondary"
+									>
+										Agregar otro emisor
+									</button>
 								</div>
 								<small id="emisor-ayuda" class="field-hint">
 									Selecciona al menos un emisor.
@@ -341,10 +370,10 @@ const estaAutenticado = Boolean(usuarioActual);
 										acreditación a:
 									</p>
 									<h1 id="out-titular" class="cert-name">
-										NOMBRE DEL TITULAR
+										---
 									</h1>
 									<p id="out-id-personal" class="cert-id">
-										Folio: --
+										Folio: ---
 									</p>
 
 									<p class="cert-desc">
@@ -352,21 +381,17 @@ const estaAutenticado = Boolean(usuarioActual);
 										<b><span id="out-tipo">---</span></b> al Curso-Taller en:
 									</p>
 									<h2 id="out-curso" class="cert-course">
-										Reanimación Cardiopulmonar (RCP) Básico
+										---
 									</h2>
 
 									<div class="cert-dates">
 										<div>
 											<span>Fecha de emisión:</span>
-											<strong id="out-emision">
-												--/--/----
-											</strong>
+											<strong id="out-emision">---</strong>
 										</div>
 										<div>
 											<span>Vigencia válida hasta:</span>
-											<strong id="out-vigencia">
-												--/--/----
-											</strong>
+											<strong id="out-vigencia">---</strong>
 										</div>
 									</div>
 								</div>
@@ -432,7 +457,7 @@ const estaAutenticado = Boolean(usuarioActual);
 								<div id="cert-emisor-info" class="cert-issuers" hidden></div>
 								<div id="cert-lugar-info" class="cert-extra-issuer cert-location" hidden>
 									<span class="label-mini">LUGAR</span>
-									<strong id="out-lugar"></strong>
+									<strong id="out-lugar">---</strong>
 								</div>
 								<div class="cert-contact">
 									<div>
@@ -516,24 +541,74 @@ const estaAutenticado = Boolean(usuarioActual);
 		publicKey: string;
 		firma: string;
 	};
-	const hoy = new Date();
-	const dosAnios = new Date();
-	dosAnios.setFullYear(hoy.getFullYear() + 2);
-
 	const inputEmision = document.getElementById(
 		"fechaEmision",
 	) as HTMLInputElement;
 	const inputVigencia = document.getElementById(
 		"fechaVigencia",
 	) as HTMLInputElement;
-	if (inputEmision && inputVigencia) {
-		inputEmision.value = hoy.toISOString().split("T")[0];
-		inputVigencia.value = dosAnios.toISOString().split("T")[0];
+	const inputTitular = document.getElementById(
+		"titular",
+	) as HTMLInputElement;
+	const inputFolioPersonal = document.getElementById(
+		"idPersonal",
+	) as HTMLInputElement;
+	const inputLugar = document.getElementById(
+		"lugar",
+	) as HTMLInputElement;
+	const lugarInfo = document.getElementById(
+		"cert-lugar-info",
+	) as HTMLDivElement;
+
+	function actualizarVistaPreviaDatos() {
+		document.getElementById("out-titular")!.textContent =
+			inputTitular.value.trim() || "---";
+		document.getElementById("out-id-personal")!.textContent =
+			`Folio: ${inputFolioPersonal.value.trim() || "---"}`;
+		document.getElementById("out-emision")!.textContent =
+			inputEmision.value || "---";
+		document.getElementById("out-vigencia")!.textContent =
+			inputVigencia.value || "---";
+		document.getElementById("out-lugar")!.textContent =
+			inputLugar.value.trim() || "---";
+		lugarInfo.hidden = !inputLugar.value.trim();
 	}
+
+	[
+		inputTitular,
+		inputFolioPersonal,
+		inputEmision,
+		inputVigencia,
+		inputLugar,
+	].forEach((input) => {
+		input.addEventListener("input", actualizarVistaPreviaDatos);
+	});
+	actualizarVistaPreviaDatos();
 
 	const form = document.getElementById("cert-form") as HTMLFormElement;
 	const btnPrint = document.getElementById("btn-print") as HTMLButtonElement;
 	const inputCurso = document.getElementById("curso") as HTMLSelectElement;
+	const cursoOtroCampo = document.getElementById(
+		"curso-otro-campo",
+	) as HTMLDivElement;
+	const inputCursoOtro = document.getElementById(
+		"cursoOtro",
+	) as HTMLInputElement;
+	const emisorOtroCheckbox = document.getElementById(
+		"emisor-otro",
+	) as HTMLInputElement;
+	const emisorOtroCampos = document.getElementById(
+		"emisor-otro-campos",
+	) as HTMLDivElement;
+	const emisoresOtrosList = document.getElementById(
+		"emisores-otros-list",
+	) as HTMLDivElement;
+	const btnAddEmisorOtro = document.getElementById(
+		"btn-add-emisor-otro",
+	) as HTMLButtonElement;
+	const emisorInfo = document.getElementById(
+		"cert-emisor-info",
+	) as HTMLDivElement;
 	const inputTipo = document.getElementById("tipo") as HTMLSelectElement;
 	const submitBtn = form?.querySelector(
 		'button[type="submit"]',
@@ -549,41 +624,105 @@ const estaAutenticado = Boolean(usuarioActual);
 	let folioMostrado: string | null = null;
 	let folioSeleccionado: string | null = null;
 	let searchGeneration = 0;
+	const foliosEmisorConocidos: Record<string, string> = {
+		"Derek Santiago Araújo Martínez": "D-0027083526",
+		"Eduardo Villalba Torres": "D-0027085226",
+	};
+	let siguienteIdEmisorOtro = 1;
 
-	inputCurso?.addEventListener("change", () => {
-		if (inputCurso.value) {
-			document.getElementById("out-curso")!.textContent = inputCurso.value;
+	function agregarCampoEmisorOtro(
+		emisor: { nombre: string; folioEmisor: string | null } = {
+			nombre: "",
+			folioEmisor: null,
+		},
+		puedeEliminarse = false,
+	) {
+		const id = siguienteIdEmisorOtro++;
+		const fila = document.createElement("div");
+		fila.className = "form-grid emisor-otro-item";
+
+		const grupoNombre = document.createElement("div");
+		grupoNombre.className = "form-group";
+		const etiquetaNombre = document.createElement("label");
+		etiquetaNombre.htmlFor = `emisorOtroNombre-${id}`;
+		etiquetaNombre.textContent = "Nombre del emisor";
+		const inputNombre = document.createElement("input");
+		inputNombre.type = "text";
+		inputNombre.id = `emisorOtroNombre-${id}`;
+		inputNombre.className = "emisor-otro-nombre";
+		inputNombre.placeholder = "Ingresa el nombre del emisor";
+		inputNombre.required = emisorOtroCheckbox.checked;
+		inputNombre.value = emisor.nombre;
+		grupoNombre.append(etiquetaNombre, inputNombre);
+
+		const grupoFolio = document.createElement("div");
+		grupoFolio.className = "form-group";
+		const etiquetaFolio = document.createElement("label");
+		etiquetaFolio.htmlFor = `emisorOtroFolio-${id}`;
+		etiquetaFolio.textContent = "Número de folio (opcional)";
+		const inputFolio = document.createElement("input");
+		inputFolio.type = "text";
+		inputFolio.id = `emisorOtroFolio-${id}`;
+		inputFolio.className = "emisor-otro-folio";
+		inputFolio.placeholder = "Ingresa el número de folio";
+		inputFolio.value = emisor.folioEmisor || "";
+		grupoFolio.append(etiquetaFolio, inputFolio);
+
+		fila.append(grupoNombre, grupoFolio);
+		if (puedeEliminarse) {
+			const btnEliminar = document.createElement("button");
+			btnEliminar.type = "button";
+			btnEliminar.className = "btn-secondary";
+			btnEliminar.dataset.removeEmisorOtro = "true";
+			btnEliminar.textContent = "Quitar emisor";
+			fila.append(btnEliminar);
 		}
-	});
+		emisoresOtrosList.append(fila);
+	}
 
-	inputTipo?.addEventListener("change", () => {
-		document.getElementById("out-tipo")!.textContent =
-			inputTipo.value || "[tipo]";
-	});
+	function establecerEmisoresOtros(
+		emisores: { nombre: string; folioEmisor: string | null }[],
+	) {
+		emisoresOtrosList.replaceChildren();
+		if (emisores.length === 0) {
+			agregarCampoEmisorOtro();
+			return;
+		}
 
-	async function mostrarCertificado(cert: Certificado) {
-		document.getElementById("out-titular")!.textContent = cert.titular;
-		document.getElementById("out-id-personal")!.textContent =
-			`Folio: ${cert.idPersonal}`;
-		document.getElementById("out-tipo")!.textContent = cert.tipo;
-		document.getElementById("out-curso")!.textContent = cert.curso;
-		document.getElementById("out-emision")!.textContent = cert.emision;
-		document.getElementById("out-vigencia")!.textContent = cert.vigencia;
-		document.getElementById("out-prestador")!.textContent = cert.prestador;
+		emisores.forEach((emisor, index) => {
+			agregarCampoEmisorOtro(emisor, index > 0);
+		});
+	}
 
-		const emisores = cert.emisores ?? (
-			cert.emisor
-				? [{ nombre: cert.emisor, folioEmisor: cert.folioEmisor ?? null }]
-				: []
+	function obtenerEmisoresOtrosFormulario() {
+		return Array.from(
+			emisoresOtrosList.querySelectorAll<HTMLDivElement>(
+				".emisor-otro-item",
+			),
+			(fila) => ({
+				nombre: fila.querySelector<HTMLInputElement>(
+					".emisor-otro-nombre",
+				)!.value.trim(),
+				folioEmisor: fila.querySelector<HTMLInputElement>(
+					".emisor-otro-folio",
+				)!.value.trim(),
+			}),
 		);
-		const emisorInfo = document.getElementById(
-			"cert-emisor-info",
-		) as HTMLDivElement;
-		emisorInfo.replaceChildren();
-		emisorInfo.hidden = emisores.length === 0;
-		let tieneFolioEmisor = false;
+	}
 
-		for (const emisor of emisores) {
+	establecerEmisoresOtros([]);
+
+	function actualizarVistaPreviaEmisores(
+		emisores: { nombre: string; folioEmisor: string | null }[],
+	) {
+		const emisoresVisibles = emisores.map((emisor) => ({
+			nombre: emisor.nombre || "---",
+			folioEmisor: emisor.folioEmisor,
+		}));
+		emisorInfo.replaceChildren();
+		emisorInfo.hidden = emisoresVisibles.length === 0;
+
+		for (const emisor of emisoresVisibles) {
 			const ficha = document.createElement("div");
 			ficha.className = "cert-emisor-card";
 			const etiqueta = document.createElement("span");
@@ -598,26 +737,123 @@ const estaAutenticado = Boolean(usuarioActual);
 				etiquetaFolio.textContent = "FOLIO DEL EMISOR";
 				const folioEmisor = document.createElement("strong");
 				folioEmisor.textContent = emisor.folioEmisor;
-				if (!tieneFolioEmisor) {
+				if (emisorInfo.querySelector("#cert-folio-emisor") === null) {
 					folioEmisor.id = "cert-folio-emisor";
-					tieneFolioEmisor = true;
 				}
 				ficha.append(etiquetaFolio, folioEmisor);
 			}
 			emisorInfo.append(ficha);
 		}
+	}
+	actualizarVistaPreviaEmisores([]);
 
-		if (!tieneFolioEmisor) {
-			const folioEmisor = document.createElement("span");
-			folioEmisor.id = "cert-folio-emisor";
-			folioEmisor.hidden = true;
-			emisorInfo.append(folioEmisor);
-		} else {
-			document.getElementById("cert-folio-emisor")!.hidden = false;
+	function actualizarVistaPreviaEmisoresDesdeFormulario() {
+		const emisoresSeleccionados = Array.from(
+			form.querySelectorAll<HTMLInputElement>(
+				'input[name="emisor"]:checked',
+			),
+			(checkbox) => checkbox.value,
+		);
+		const emisores = emisoresSeleccionados
+			.filter((nombre) => nombre !== "Otro")
+			.map((nombre) => ({
+				nombre,
+				folioEmisor: foliosEmisorConocidos[nombre] || null,
+			}));
+
+		if (emisorOtroCheckbox.checked) {
+			emisores.push(
+				...obtenerEmisoresOtrosFormulario().map((emisor) => ({
+					nombre: emisor.nombre || "---",
+					folioEmisor: emisor.folioEmisor || null,
+				})),
+			);
 		}
 
-		document.getElementById("cert-lugar-info")!.hidden = !cert.lugar;
-		document.getElementById("out-lugar")!.textContent = cert.lugar;
+		actualizarVistaPreviaEmisores(emisores);
+	}
+
+	btnAddEmisorOtro.addEventListener("click", () => {
+		agregarCampoEmisorOtro(undefined, true);
+		actualizarVistaPreviaEmisoresDesdeFormulario();
+	});
+	emisoresOtrosList.addEventListener("input", () => {
+		actualizarVistaPreviaEmisoresDesdeFormulario();
+	});
+	emisoresOtrosList.addEventListener("click", (event) => {
+		const target = event.target;
+		if (
+			target instanceof HTMLButtonElement
+			&& target.dataset.removeEmisorOtro
+		) {
+			target.closest(".emisor-otro-item")?.remove();
+			actualizarVistaPreviaEmisoresDesdeFormulario();
+		}
+	});
+
+	form.querySelectorAll<HTMLInputElement>('input[name="emisor"]')
+		.forEach((checkbox) => {
+			checkbox.addEventListener(
+				"change",
+				actualizarVistaPreviaEmisoresDesdeFormulario,
+			);
+		});
+	inputCurso?.addEventListener("change", () => {
+		const esOtro = inputCurso.value === "Otro";
+		cursoOtroCampo.hidden = !esOtro;
+		inputCursoOtro.required = esOtro;
+		if (!esOtro) inputCursoOtro.value = "";
+		document.getElementById("out-curso")!.textContent =
+			esOtro ? inputCursoOtro.value || "---" : inputCurso.value;
+	});
+
+	inputCursoOtro?.addEventListener("input", () => {
+		document.getElementById("out-curso")!.textContent =
+			inputCursoOtro.value.trim() || "---";
+	});
+
+	emisorOtroCheckbox?.addEventListener("change", () => {
+		emisorOtroCampos.hidden = !emisorOtroCheckbox.checked;
+		if (!emisorOtroCheckbox.checked) {
+			establecerEmisoresOtros([]);
+		}
+		emisoresOtrosList
+			.querySelectorAll<HTMLInputElement>(".emisor-otro-nombre")
+			.forEach((input) => {
+				input.required = emisorOtroCheckbox.checked;
+			});
+		actualizarVistaPreviaEmisoresDesdeFormulario();
+	});
+
+	inputTipo?.addEventListener("change", () => {
+		document.getElementById("out-tipo")!.textContent =
+			inputTipo.value || "---";
+	});
+
+	async function mostrarCertificado(cert: Certificado) {
+		document.getElementById("out-titular")!.textContent =
+			cert.titular || "---";
+		document.getElementById("out-id-personal")!.textContent =
+			`Folio: ${cert.idPersonal || "---"}`;
+		document.getElementById("out-tipo")!.textContent = cert.tipo || "---";
+		document.getElementById("out-curso")!.textContent = cert.curso || "---";
+		document.getElementById("out-emision")!.textContent =
+			cert.emision || "---";
+		document.getElementById("out-vigencia")!.textContent =
+			cert.vigencia || "---";
+		document.getElementById("out-prestador")!.textContent =
+			cert.prestador || "---";
+
+		const emisores = cert.emisores ?? (
+			cert.emisor
+				? [{ nombre: cert.emisor, folioEmisor: cert.folioEmisor ?? null }]
+				: []
+		);
+		actualizarVistaPreviaEmisores(emisores);
+
+		lugarInfo.hidden = !cert.lugar;
+		document.getElementById("out-lugar")!.textContent =
+			cert.lugar || "---";
 		document.getElementById("out-pubkey")!.textContent = cert.publicKey;
 		document.getElementById("out-signature")!.textContent = cert.firma;
 
@@ -636,27 +872,18 @@ const estaAutenticado = Boolean(usuarioActual);
 	}
 
 	function limpiarVistaPrevia() {
-		document.getElementById("out-titular")!.textContent = "NOMBRE DEL TITULAR";
-		document.getElementById("out-id-personal")!.textContent = "Folio: --";
+		actualizarVistaPreviaDatos();
 		document.getElementById("out-tipo")!.textContent = "---";
 		document.getElementById("out-curso")!.textContent =
-			"Reanimación Cardiopulmonar (RCP) Básico";
-		document.getElementById("out-emision")!.textContent = "--/--/----";
-		document.getElementById("out-vigencia")!.textContent = "--/--/----";
+			"---";
 		document.getElementById("out-prestador")!.textContent = prestadorInicial;
-		document.getElementById("out-lugar")!.textContent = "";
 		document.getElementById("out-pubkey")!.textContent = "Pendiente de generación...";
 		document.getElementById("out-signature")!.textContent = "Pendiente de firma...";
 		document.getElementById("out-url")!.textContent = "Pendiente de emisión...";
 		const imgQr = document.getElementById("out-qr") as HTMLImageElement;
 		imgQr.removeAttribute("src");
 		imgQr.style.display = "none";
-		const emisorInfo = document.getElementById(
-			"cert-emisor-info",
-		) as HTMLDivElement;
-		emisorInfo.replaceChildren();
-		emisorInfo.hidden = true;
-		document.getElementById("cert-lugar-info")!.hidden = true;
+		actualizarVistaPreviaEmisores([]);
 		btnPrint.disabled = true;
 		folioMostrado = null;
 	}
@@ -665,6 +892,12 @@ const estaAutenticado = Boolean(usuarioActual);
 		form.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select")
 			.forEach((control) => {
 				control.disabled = esConsulta;
+			});
+		btnAddEmisorOtro.disabled = esConsulta;
+		emisoresOtrosList
+			.querySelectorAll<HTMLButtonElement>("[data-remove-emisor-otro]")
+			.forEach((button) => {
+				button.disabled = esConsulta;
 			});
 		submitBtn.disabled = esConsulta;
 		deleteSelectedBtn.hidden = !esConsulta;
@@ -676,8 +909,10 @@ const estaAutenticado = Boolean(usuarioActual);
 		searchGeneration += 1;
 		cambiarModoConsulta(false);
 		form.reset();
-		inputEmision.value = hoy.toISOString().split("T")[0];
-		inputVigencia.value = dosAnios.toISOString().split("T")[0];
+		cursoOtroCampo.hidden = true;
+		inputCursoOtro.required = false;
+		emisorOtroCampos.hidden = true;
+		establecerEmisoresOtros([]);
 		submitBtn.textContent = "Generar y Firmar Certificado";
 		limpiarVistaPrevia();
 		(document.getElementById("search-query") as HTMLInputElement).value = "";
@@ -717,13 +952,17 @@ const estaAutenticado = Boolean(usuarioActual);
 			tipo: (
 				document.getElementById("tipo") as HTMLSelectElement
 			).value,
-			curso: (document.getElementById("curso") as HTMLSelectElement).value,
+			curso: inputCurso.value,
+			cursoOtro: inputCursoOtro.value,
 			emision: inputEmision.value,
 			vigencia: inputVigencia.value,
 			prestador: (
 				document.getElementById("prestador") as HTMLInputElement
 			).value,
 			emisor: emisoresSeleccionados,
+			emisoresOtros: emisorOtroCheckbox.checked
+				? obtenerEmisoresOtrosFormulario()
+				: [],
 			lugar: (document.getElementById("lugar") as HTMLInputElement).value,
 		};
 
@@ -840,7 +1079,22 @@ const estaAutenticado = Boolean(usuarioActual);
 						(document.getElementById("idPersonal") as HTMLInputElement).value =
 							cert.idPersonal;
 						inputTipo.value = cert.tipo;
-						inputCurso.value = cert.curso;
+						const cursosConocidos = new Set([
+							"Reanimación cardiopulmonar (RCP) Básica",
+							"Soporte Vital Básico (BLS)",
+							"Reanimación Cardiopulmonar (RCP) Avanzada",
+							"Soporte Vital Cardiovascular Avanzado",
+							"Electrocardiografía",
+							"Reanimación Neonatal (NRP)",
+							"Reanimación Neonatal",
+							"Soporte Vital Avanzado en Trauma",
+							"Primeros Auxilios",
+						]);
+						const cursoEsOtro = !cursosConocidos.has(cert.curso);
+						inputCurso.value = cursoEsOtro ? "Otro" : cert.curso;
+						cursoOtroCampo.hidden = !cursoEsOtro;
+						inputCursoOtro.required = cursoEsOtro;
+						inputCursoOtro.value = cursoEsOtro ? cert.curso : "";
 						inputEmision.value = cert.emision;
 						inputVigencia.value = cert.vigencia;
 						(document.getElementById("prestador") as HTMLInputElement).value =
@@ -853,12 +1107,26 @@ const estaAutenticado = Boolean(usuarioActual);
 						const nombresEmisores = new Set(
 							emisores.map((emisor) => emisor.nombre),
 						);
+						const emisoresConocidos = new Set([
+							"Derek Santiago Araújo Martínez",
+							"Eduardo Villalba Torres",
+							"Juan Carlos Ortega López",
+							"Betsaida Galilea Clemente",
+						]);
+						const emisoresPersonalizados = emisores.filter(
+							(emisor) => !emisoresConocidos.has(emisor.nombre),
+						);
 						form.querySelectorAll<HTMLInputElement>('input[name="emisor"]')
 							.forEach((checkbox) => {
-								checkbox.checked = nombresEmisores.has(checkbox.value);
+								checkbox.checked = checkbox.value === "Otro"
+									? emisoresPersonalizados.length > 0
+									: nombresEmisores.has(checkbox.value);
 							});
-						(document.getElementById("lugar") as HTMLInputElement).value =
-							cert.lugar;
+						emisorOtroCampos.hidden =
+							emisoresPersonalizados.length === 0;
+						establecerEmisoresOtros(emisoresPersonalizados);
+						inputLugar.value = cert.lugar;
+						actualizarVistaPreviaDatos();
 						cambiarModoConsulta(true);
 					} catch {
 						searchStatus.textContent = "No se pudo mostrar el certificado.";
@@ -1087,6 +1355,13 @@ const estaAutenticado = Boolean(usuarioActual);
 		gap: 14px;
 	}
 
+	.form-group[hidden],
+	.form-grid[hidden],
+	.cert-issuers[hidden],
+	.cert-extra-issuer[hidden] {
+		display: none;
+	}
+
 	.form-group {
 		display: flex;
 		flex-direction: column;
@@ -1113,6 +1388,37 @@ const estaAutenticado = Boolean(usuarioActual);
 	.emisor-options {
 		display: grid;
 		gap: 8px;
+	}
+
+	#emisor-otro-campos {
+		margin-top: 12px;
+		padding: 14px;
+		border: 1px solid #dbeafe;
+		border-radius: 10px;
+		background: #f8fafc;
+		gap: 12px;
+	}
+
+	#emisores-otros-list {
+		gap: 10px;
+	}
+
+	.emisor-otro-item {
+		gap: 10px;
+		padding: 12px;
+		border: 1px solid #e2e8f0;
+		border-radius: 8px;
+		background: #fff;
+		box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+	}
+
+	.emisor-otro-item .form-group {
+		gap: 6px;
+	}
+
+	.emisor-otro-item .form-group label {
+		color: #475569;
+		font-size: 0.78rem;
 	}
 
 	.emisor-fieldset .emisor-option {

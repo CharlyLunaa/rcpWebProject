@@ -44,23 +44,46 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       idPersonal,
       tipo,
       curso,
+      cursoOtro,
       emision,
       vigencia,
       prestador,
       emisor,
+      emisoresOtros,
+      emisorOtroNombre,
+      emisorOtroFolio,
       lugar,
     } = body;
 
     const titularLimpio = String(titular ?? '').trim().toUpperCase();
     const idPersonalLimpio = String(idPersonal ?? '').trim();
     const tipoLimpio = String(tipo ?? '').trim();
-    const cursoLimpio = String(curso ?? '').trim();
+    const cursoSeleccionado = String(curso ?? '').trim();
+    const cursoOtroLimpio = String(cursoOtro ?? '').trim();
+    const cursoLimpio = cursoSeleccionado === 'Otro'
+      ? cursoOtroLimpio
+      : cursoSeleccionado;
     const prestadorLimpio = String(prestador ?? '').trim();
     const emisoresLimpios = [...new Set(
       (Array.isArray(emisor) ? emisor : [emisor])
         .map((valor: unknown) => String(valor ?? '').trim())
         .filter(Boolean),
     )];
+    const emisoresOtrosRecibidos = Array.isArray(emisoresOtros)
+      ? emisoresOtros
+      : emisorOtroNombre
+        ? [{ nombre: emisorOtroNombre, folioEmisor: emisorOtroFolio }]
+        : [];
+    const emisoresOtrosLimpios = emisoresOtrosRecibidos.map((valor: unknown) => {
+      if (typeof valor !== 'object' || valor === null) {
+        return { nombre: '', folioEmisor: '' };
+      }
+      const emisorPersonalizado = valor as Record<string, unknown>;
+      return {
+        nombre: String(emisorPersonalizado.nombre ?? '').trim(),
+        folioEmisor: String(emisorPersonalizado.folioEmisor ?? '').trim(),
+      };
+    });
     const lugarLimpio = String(lugar ?? '').trim();
 
     const cursosPermitidos = [
@@ -89,14 +112,31 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       );
     }
 
-    if (!emisoresLimpios.every((nombre: string) => emisoresPermitidos.includes(nombre))) {
+    if (!emisoresLimpios.every((nombre: string) => nombre === 'Otro' || emisoresPermitidos.includes(nombre))) {
       return new Response(
         JSON.stringify({ error: 'Selecciona uno o más emisores válidos' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
-    if (!cursosPermitidos.includes(cursoLimpio)) {
+    if (
+      emisoresLimpios.includes('Otro')
+      && (
+        emisoresOtrosLimpios.length === 0
+        || emisoresOtrosLimpios.some(({ nombre }) => !nombre)
+      )
+    ) {
+      return new Response(
+        JSON.stringify({ error: 'Ingresa el nombre de cada otro emisor' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (
+      cursoSeleccionado === 'Otro'
+        ? !cursoOtroLimpio
+        : !cursosPermitidos.includes(cursoSeleccionado)
+    ) {
       return new Response(
         JSON.stringify({ error: 'Selecciona un curso válido' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
@@ -137,10 +177,22 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     const anio = new Date().getFullYear();
     const sufijo = crypto.randomBytes(3).toString('hex').toUpperCase();
     const folio = `RCP-${anio}-${sufijo}`;
-    const emisores = emisoresLimpios.map((nombre: string) => ({
-      nombre,
-      folioEmisor: foliosEmisor[nombre] ?? null,
-    }));
+    const emisores = emisoresLimpios
+      .filter((nombre: string) => nombre !== 'Otro')
+      .map((nombre: string) => ({
+        nombre,
+        folioEmisor: foliosEmisor[nombre] ?? null,
+      }));
+    if (emisoresLimpios.includes('Otro')) {
+      for (const emisorPersonalizado of emisoresOtrosLimpios) {
+        if (!emisores.some(({ nombre }) => nombre === emisorPersonalizado.nombre)) {
+          emisores.push({
+            nombre: emisorPersonalizado.nombre,
+            folioEmisor: emisorPersonalizado.folioEmisor || null,
+          });
+        }
+      }
+    }
 
     const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', {
       namedCurve: 'prime256v1',
